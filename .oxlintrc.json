@@ -3,7 +3,8 @@
   "plugins": [
     "react",
     "typescript",
-    "oxc"
+    "oxc",
+    "unicorn"
   ],
   "ignorePatterns": [
     ".claude/**",
@@ -16,6 +17,12 @@
       {
         "allowConstantExport": true
       }
+    ],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase"
+      }
     ]
   },
   "overrides": [
@@ -25,6 +32,62 @@
       ],
       "rules": {
         "react/only-export-components": "off"
+      }
+    },
+    {
+      "files": [
+        "src/components/**",
+        "src/hooks/**",
+        "src/lib/**",
+        "src/types/**",
+        "src/utils/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/features",
+                  "@/features/**",
+                  "@/app",
+                  "@/app/**"
+                ],
+                "message": "共有コード(components/hooks/lib/types/utils)から features と app への import は禁止。依存は app -> features -> 共有の一方向。共有側に必要な値は引数で受け取る"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/features/dishes/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@/app",
+                  "@/app/**"
+                ],
+                "message": "features から app への import は禁止。app が features を組み合わせる(依存は app -> features の一方向)"
+              },
+              {
+                "group": [
+                  "@/features/**",
+                  "!@/features/dishes",
+                  "!@/features/dishes/**"
+                ],
+                "message": "機能をまたぐ import は禁止。app で組み合わせる"
+              }
+            ]
+          }
+        ]
       }
     }
   ]
