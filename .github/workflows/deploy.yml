@@ -1,14 +1,16 @@
 name: Deploy to GitHub Pages
 
+# main を本番（/my-dinner-menu/）に、同じリポジトリから出た開いている PR を /my-dinner-menu/pr/<番号>/ に置いて、まとめて公開する。
+# GitHub Pages（Source: GitHub Actions）は 1 回の公開でサイト全体を置き換えるので、どのイベントでも全体を作り直す。
+# PR を閉じると、次の公開でそのプレビューは消える。
 on:
   push:
     branches: [main]
+  # pull_request ではなく pull_request_target を使う。実行時の ref が main になり、
+  # github-pages 環境の「main からだけ公開できる」設定のままプレビューを公開できる。
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -16,15 +18,34 @@ concurrency:
 
 jobs:
   build:
+    # pull_request_target は PR のコードを main 側の権限で動かすので、フォークから来た PR では動かさない
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      previews: ${{ steps.site.outputs.previews }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: /${{ github.event.repository.name }}/
+        run: |
+          prs=$(gh api "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == env.REPO) | .number')
+          # shellcheck disable=SC2086
+          scripts/build-pages-site.sh dist "$BASE" $prs > "$RUNNER_TEMP/previews.tsv"
+          cat "$RUNNER_TEMP/previews.tsv"
+          echo "previews=$(tr '\t\n' ': ' < "$RUNNER_TEMP/previews.tsv")" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -33,9 +54,50 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  comment:
+    needs: [build, deploy]
+    if: needs.build.outputs.previews != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PREVIEWS: ${{ needs.build.outputs.previews }}
+          SITE_URL: ${{ needs.deploy.outputs.page_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- pr-preview -->'
+          for entry in $PREVIEWS; do
+            IFS=: read -r pr sha status <<< "$entry"
+            short=${sha:0:7}
+            if [ "$status" = ok ]; then
+              body="$marker
+          📱 **プレビュー**: ${SITE_URL%/}/pr/$pr/
+
+          コミット \`$short\` 時点の画面です。PR を更新すると数分で差し替わります。データ（localStorage）は本番とは別です。"
+            else
+              body="$marker
+          ⚠️ コミット \`$short\` のプレビューはビルドに失敗しました。[実行ログ]($RUN_URL)"
+            fi
+            id=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" \
+              --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty")
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+            else
+              gh api "repos/$REPO/issues/$pr/comments" -f body="$body" > /dev/null
+            fi
+          done
