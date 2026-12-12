@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
-import { type DishAction, dishesReducer } from '@/features/dishes/utils/dishes-reducer'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
+import type { SavedData } from '@/lib/saved-data'
 import { loadSavedData, writeSavedData } from '@/lib/storage'
-import type { Dish } from '@/types/dish'
 
 const TABS = ['献立', '料理', '設定'] as const
 type Tab = (typeof TABS)[number]
@@ -20,17 +19,24 @@ export default function App() {
       </main>
     )
   }
-  return <Shell initial={loaded.data.dishes} />
+  return <Shell initial={loaded.data} />
 }
 
-function Shell({ initial }: { initial: Dish[] }) {
+const Pending = () => <p className="mt-6 text-muted-foreground">準備中</p>
+
+function Shell({ initial }: { initial: SavedData }) {
   const [tab, setTab] = useState<Tab>('料理')
-  const [dishes, setDishes] = useState(initial)
+  const [data, setData] = useState(initial)
   const [saveFailed, setSaveFailed] = useState(false)
-  const dispatch = (action: DishAction) => {
-    const next = dishesReducer(dishes, action)
-    setDishes(next)
-    setSaveFailed(!writeSavedData({ version: 1, dishes: next }))
+  const update = (next: SavedData) => {
+    setData(next)
+    setSaveFailed(!writeSavedData(next))
+  }
+
+  const screens: Record<Tab, React.ReactNode> = {
+    献立: <Pending />,
+    料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
+    設定: <Pending />,
   }
 
   return (
@@ -41,11 +47,7 @@ function Shell({ initial }: { initial: Dish[] }) {
             保存できませんでした。この変更はアプリを閉じると消えます。
           </p>
         )}
-        {tab === '料理' ? (
-          <DishesScreen dishes={dishes} dispatch={dispatch} />
-        ) : (
-          <p className="mt-6 text-muted-foreground">準備中</p>
-        )}
+        {screens[tab]}
       </main>
       <nav
         aria-label="メインメニュー"

@@ -8,7 +8,9 @@ export type DishAction =
 export function dishesReducer(dishes: Dish[], action: DishAction): Dish[] {
   switch (action.type) {
     case 'add':
-      return [...dishes, action.dish]
+      return dishes.some((d) => d.id === action.dish.id)
+        ? dishes.map((d) => (d.id === action.dish.id ? action.dish : d))
+        : [...dishes, action.dish]
     case 'update':
       return dishes.map((d) => (d.id === action.dish.id ? action.dish : d))
     case 'remove':

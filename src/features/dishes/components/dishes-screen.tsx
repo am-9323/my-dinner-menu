@@ -13,17 +13,18 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DishFormDrawer } from '@/features/dishes/components/dish-form'
-import type { DishAction } from '@/features/dishes/utils/dishes-reducer'
+import { type DishAction, dishesReducer } from '@/features/dishes/utils/dishes-reducer'
 import { type Dish, GENRE_LABELS, PROTEIN_LABELS } from '@/types/dish'
 
 type Props = {
   dishes: Dish[]
-  dispatch: (action: DishAction) => void
+  onChange: (dishes: Dish[]) => void
 }
 
 type FormState = { open: boolean; editing: Dish | null }
 
-export function DishesScreen({ dishes, dispatch }: Props) {
+export function DishesScreen({ dishes, onChange }: Props) {
+  const dispatch = (action: DishAction) => onChange(dishesReducer(dishes, action))
   const [form, setForm] = useState<FormState>({ open: false, editing: null })
   const [deleting, setDeleting] = useState<Dish | null>(null)
 
@@ -71,8 +72,8 @@ export function DishesScreen({ dishes, dispatch }: Props) {
         open={form.open}
         editing={form.editing}
         onClose={closeForm}
-        onSave={(dish, isNew) => {
-          dispatch({ type: isNew ? 'add' : 'update', dish })
+        onSave={(action) => {
+          dispatch(action)
           closeForm()
         }}
         onDelete={setDeleting}

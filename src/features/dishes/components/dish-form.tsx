@@ -22,13 +22,14 @@ import {
   type Protein,
   newDishId,
 } from '@/types/dish'
+import type { DishAction } from '@/features/dishes/utils/dishes-reducer'
 import { parseTags } from '@/features/dishes/utils/parse-tags'
 
 type Props = {
   open: boolean
   editing: Dish | null
   onClose: () => void
-  onSave: (dish: Dish, isNew: boolean) => void
+  onSave: (action: DishAction) => void
   onDelete: (dish: Dish) => void
 }
 
@@ -54,6 +55,7 @@ function DishForm({
   onSave,
   onDelete,
 }: Pick<Props, 'editing' | 'onClose' | 'onSave' | 'onDelete'>) {
+  const [id] = useState(() => editing?.id ?? newDishId())
   const [name, setName] = useState(editing?.name ?? '')
   const [protein, setProtein] = useState<Protein | ''>(editing?.protein ?? '')
   const [genre, setGenre] = useState<Genre | ''>(editing?.genre ?? '')
@@ -70,16 +72,16 @@ function DishForm({
       setShowErrors(true)
       return
     }
-    onSave(
-      {
-        id: editing?.id ?? newDishId(),
+    onSave({
+      type: editing ? 'update' : 'add',
+      dish: {
+        id,
         name: name.trim(),
         protein,
         ...(genre ? { genre } : {}),
         tags: tagList,
       },
-      editing === null,
-    )
+    })
   }
 
   return (
@@ -93,7 +95,7 @@ function DishForm({
           <Label htmlFor="dish-name">料理名</Label>
           <Input
             id="dish-name"
-            className="h-11 text-base"
+            className="h-11 text-base md:text-base"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-invalid={showErrors && nameMissing}
@@ -143,7 +145,7 @@ function DishForm({
           <Label htmlFor="dish-tags">タグ（任意・スペースかカンマで区切る）</Label>
           <Input
             id="dish-tags"
-            className="h-11 text-base"
+            className="h-11 text-base md:text-base"
             value={tags}
             onChange={(e) => setTags(e.target.value)}
           />

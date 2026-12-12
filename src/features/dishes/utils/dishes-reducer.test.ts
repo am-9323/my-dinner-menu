@@ -17,6 +17,11 @@ describe('dishesReducer', () => {
     expect(dishesReducer([a], { type: 'add', dish: b })).toEqual([a, b])
   })
 
+  it('add は同じ id の料理があれば重複させず置き換える', () => {
+    const again = { ...b, name: '麻婆茄子' }
+    expect(dishesReducer([a, b], { type: 'add', dish: again })).toEqual([a, again])
+  })
+
   it('update は同じ id の料理だけ置き換える', () => {
     const edited = { ...a, name: '豚の生姜焼き' }
     expect(dishesReducer([a, b], { type: 'update', dish: edited })).toEqual([edited, b])
