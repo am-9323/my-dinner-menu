@@ -28,5 +28,6 @@ export const GENRE_LABELS: Record<Genre, string> = {
 }
 
 export function newDishId(): DishId {
-  return crypto.randomUUID() as DishId
+  // randomUUID は HTTPS でない配信や iOS 15.4 未満では未定義
+  return (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`) as DishId
 }
