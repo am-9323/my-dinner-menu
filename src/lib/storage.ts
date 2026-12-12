@@ -1,10 +1,16 @@
 import { type LoadResult, type SavedData, parseSavedData } from '@/lib/saved-data'
 import type { Dish } from '@/types/dish'
 
-export const STORAGE_KEY = 'my-dinner-menu'
+// PR プレビューは同じオリジンの別パスで配信されるため、配信パスごとにキーを分ける
+export const STORAGE_KEY = `my-dinner-menu:${import.meta.env.BASE_URL}`
 
 export function loadSavedData(seed: () => Dish[]): LoadResult {
-  const raw = localStorage.getItem(STORAGE_KEY)
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return { ok: false, error: '保存領域を使えません' }
+  }
   if (raw === null) {
     const data: SavedData = { version: 1, dishes: seed() }
     writeSavedData(data)

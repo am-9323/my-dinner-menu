@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 
+// アプリは配信パス(vite の base)ごとに保存キーを分ける
+const STORAGE_KEY = 'my-dinner-menu:/my-dinner-menu/'
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
   await page.evaluate(() => localStorage.clear())
@@ -56,10 +59,10 @@ test('料理を削除できる', async ({ page }) => {
 })
 
 test('壊れた保存データはエラー表示し、上書きしない', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('my-dinner-menu', '{broken'))
+  await page.evaluate((k) => localStorage.setItem(k, '{broken'), STORAGE_KEY)
   await page.reload()
   await expect(page.getByRole('alert')).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('my-dinner-menu'))).toBe('{broken')
+  expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe('{broken')
 })
 
 test('献立と設定は準備中', async ({ page }) => {
@@ -91,4 +94,25 @@ test('保存に失敗しても画面は消えず、メッセージを出す', as
   await addDish(page, 'カレー')
   await expect(page.getByRole('alert')).toContainText('保存できませんでした')
   await expect(page.getByRole('button', { name: /カレー/ })).toBeVisible()
+})
+
+test('crypto.randomUUID がない環境でも起動し、料理を追加できる', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined })
+  })
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await expect(page.getByRole('button', { name: /生姜焼き/ })).toBeVisible()
+  await addDish(page, 'カレー')
+  await expect(page.getByRole('button', { name: /カレー/ })).toBeVisible()
+})
+
+test('保存領域を読めない環境ではエラーを表示する', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => {
+      throw new DOMException('denied', 'SecurityError')
+    }
+  })
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('保存領域を使えません')
 })
