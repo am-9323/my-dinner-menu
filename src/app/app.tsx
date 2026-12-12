@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
 import type { SavedData } from '@/lib/saved-data'
-import { loadSavedData, writeSavedData } from '@/lib/storage'
+import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
 
 const TABS = ['献立', '料理', '設定'] as const
 type Tab = (typeof TABS)[number]
@@ -32,6 +32,28 @@ function Shell({ initial }: { initial: SavedData }) {
     setData(next)
     setSaveFailed(!writeSavedData(next))
   }
+
+  // 別のタブで保存された内容を取り込む。読めたときだけ置き換える
+  useEffect(() => {
+    const reload = () => {
+      // 保存に失敗している間は、メモリ上の最新を保存済みの古い内容で上書きしない
+      if (saveFailed) return
+      const result = loadSavedData(() => data.dishes)
+      if (result.ok) setData(result.data)
+    }
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) reload()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reload()
+    }
+    window.addEventListener('storage', onStorage)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [data, saveFailed])
 
   const screens: Record<Tab, React.ReactNode> = {
     献立: <Pending />,

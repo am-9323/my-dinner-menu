@@ -116,3 +116,18 @@ test('保存領域を読めない環境ではエラーを表示する', async ({
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('保存領域を使えません')
 })
+
+test('別のタブで保存した内容が、このタブにも反映される', async ({ page, context }) => {
+  const other = await context.newPage()
+  await other.goto('./')
+  await addDish(other, 'ハンバーグ')
+  await expect(other.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
+  // storage イベントで取り込む
+  await expect(page.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
+
+  // 取り込んだ状態から追加しても、別タブの追加分が消えない
+  await addDish(page, 'カレー')
+  await other.bringToFront()
+  await expect(other.getByRole('button', { name: /カレー/ })).toBeVisible()
+  await expect(other.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
+})
