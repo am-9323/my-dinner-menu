@@ -1,6 +1,6 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
-import { type Dish, dishesReducer } from '@/domain/dish'
+import { type Dish, type DishAction, dishesReducer } from '@/domain/dish'
 import { DishesScreen } from '@/features/dishes/DishesScreen'
 import { loadSavedData, writeSavedData } from '@/storage/storage'
 
@@ -23,12 +23,22 @@ export default function App() {
 
 function Shell({ initial }: { initial: Dish[] }) {
   const [tab, setTab] = useState<Tab>('料理')
-  const [dishes, dispatch] = useReducer(dishesReducer, initial)
-  useEffect(() => writeSavedData({ version: 1, dishes }), [dishes])
+  const [dishes, setDishes] = useState(initial)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const dispatch = (action: DishAction) => {
+    const next = dishesReducer(dishes, action)
+    setDishes(next)
+    setSaveFailed(!writeSavedData({ version: 1, dishes: next }))
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <main className="flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-24">
+        {saveFailed && (
+          <p role="alert" className="mb-4 text-destructive">
+            保存できませんでした。この変更はアプリを閉じると消えます。
+          </p>
+        )}
         {tab === '料理' ? (
           <DishesScreen dishes={dishes} dispatch={dispatch} />
         ) : (

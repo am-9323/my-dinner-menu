@@ -81,3 +81,14 @@ test('編集画面を開いたままスクロールせずに保存・削除へ�
       .toBeLessThanOrEqual(viewport.height)
   }
 })
+
+test('保存に失敗しても画面は消えず、メッセージを出す', async ({ page }) => {
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('quota', 'QuotaExceededError')
+    }
+  })
+  await addDish(page, 'カレー')
+  await expect(page.getByRole('alert')).toContainText('保存できませんでした')
+  await expect(page.getByRole('button', { name: /カレー/ })).toBeVisible()
+})
