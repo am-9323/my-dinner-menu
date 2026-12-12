@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type Dish, type DishId, dishesReducer } from './dish'
+import type { Dish, DishId } from '@/types/dish'
+import { dishesReducer } from './dishes-reducer'
 
 const dish = (id: string, name: string): Dish => ({
   id: id as DishId,

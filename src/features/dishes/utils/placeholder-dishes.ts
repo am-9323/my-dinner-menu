@@ -1,4 +1,4 @@
-import { type Dish, newDishId } from '@/domain/dish'
+import { type Dish, newDishId } from '@/types/dish'
 
 export function placeholderDishes(): Dish[] {
   return [

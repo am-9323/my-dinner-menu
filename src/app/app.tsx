@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
-import { type Dish, type DishAction, dishesReducer } from '@/domain/dish'
-import { DishesScreen } from '@/features/dishes/DishesScreen'
-import { loadSavedData, writeSavedData } from '@/storage/storage'
+import { DishesScreen } from '@/features/dishes/components/dishes-screen'
+import { type DishAction, dishesReducer } from '@/features/dishes/utils/dishes-reducer'
+import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
+import { loadSavedData, writeSavedData } from '@/lib/storage'
+import type { Dish } from '@/types/dish'
 
 const TABS = ['献立', '料理', '設定'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
-  const [loaded] = useState(loadSavedData)
+  const [loaded] = useState(() => loadSavedData(placeholderDishes))
   if (!loaded.ok) {
     return (
       <main className="mx-auto max-w-md px-4 pt-[max(1rem,env(safe-area-inset-top))]">

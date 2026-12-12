@@ -30,19 +30,3 @@ export const GENRE_LABELS: Record<Genre, string> = {
 export function newDishId(): DishId {
   return crypto.randomUUID() as DishId
 }
-
-export type DishAction =
-  | { type: 'add'; dish: Dish }
-  | { type: 'update'; dish: Dish }
-  | { type: 'remove'; id: DishId }
-
-export function dishesReducer(dishes: Dish[], action: DishAction): Dish[] {
-  switch (action.type) {
-    case 'add':
-      return [...dishes, action.dish]
-    case 'update':
-      return dishes.map((d) => (d.id === action.dish.id ? action.dish : d))
-    case 'remove':
-      return dishes.filter((d) => d.id !== action.id)
-  }
-}

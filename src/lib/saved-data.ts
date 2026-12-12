@@ -1,4 +1,4 @@
-import { type Dish, GENRES, PROTEINS } from '@/domain/dish'
+import { type Dish, GENRES, PROTEINS } from '@/types/dish'
 
 export type SavedData = { version: 1; dishes: Dish[] }
 

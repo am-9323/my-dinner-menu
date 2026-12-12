@@ -1,12 +1,12 @@
-import { placeholderDishes } from '@/data/placeholderDishes'
-import { type LoadResult, type SavedData, parseSavedData } from './savedData'
+import { type LoadResult, type SavedData, parseSavedData } from '@/lib/saved-data'
+import type { Dish } from '@/types/dish'
 
 export const STORAGE_KEY = 'my-dinner-menu'
 
-export function loadSavedData(): LoadResult {
+export function loadSavedData(seed: () => Dish[]): LoadResult {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (raw === null) {
-    const data: SavedData = { version: 1, dishes: placeholderDishes() }
+    const data: SavedData = { version: 1, dishes: seed() }
     writeSavedData(data)
     return { ok: true, data }
   }

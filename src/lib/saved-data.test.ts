@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSavedData } from './savedData'
+import { parseSavedData } from './saved-data'
 
 const valid = {
   version: 1,

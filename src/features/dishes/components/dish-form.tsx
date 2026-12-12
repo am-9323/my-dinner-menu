@@ -21,8 +21,8 @@ import {
   PROTEIN_LABELS,
   type Protein,
   newDishId,
-} from '@/domain/dish'
-import { parseTags } from './parseTags'
+} from '@/types/dish'
+import { parseTags } from '@/features/dishes/utils/parse-tags'
 
 type Props = {
   open: boolean

@@ -12,13 +12,9 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  type Dish,
-  type DishAction,
-  GENRE_LABELS,
-  PROTEIN_LABELS,
-} from '@/domain/dish'
-import { DishFormDrawer } from './DishForm'
+import { DishFormDrawer } from '@/features/dishes/components/dish-form'
+import type { DishAction } from '@/features/dishes/utils/dishes-reducer'
+import { type Dish, GENRE_LABELS, PROTEIN_LABELS } from '@/types/dish'
 
 type Props = {
   dishes: Dish[]
