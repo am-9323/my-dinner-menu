@@ -1,0 +1,14 @@
+:root {
+  font-family: system-ui, -apple-system, 'Hiragino Sans', sans-serif;
+  line-height: 1.6;
+  color: #1f2328;
+  background: #fafaf7;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  padding: max(16px, env(safe-area-inset-top)) 16px 16px;
+}
