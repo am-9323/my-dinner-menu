@@ -9,7 +9,7 @@
 ```sh
 npm install
 npm run dev        # 開発サーバー
-npm run lint       # oxlint
+npm run lint       # oxlint（依存方向・ファイル名）
 npm run typecheck  # tsc
 npm test           # Vitest（src/ 配下のみ）
 npm run e2e        # Playwright（iPhone 15 相当の WebKit）
@@ -35,7 +35,9 @@ src/
 
 - 依存は app → features → 共有（components、lib、types など）の一方向
 - 機能をまたぐ import は禁止。app で組み合わせる
-- ファイル名は kebab-case。barrel ファイル（index.ts での再 export）は作らない
-- これらは `npm run lint` で検査する。機能を足したら `.oxlintrc.json` に `src/features/dishes/**` と同じ override を足す（足し忘れると lint が失敗する）
+- 相対パスで親ディレクトリへ上がる import（`../`）は禁止。`@/` を使う
+- ファイル名は kebab-case
+
+これらは `npm run lint` で検査する（設定は `oxlint.config.ts`）。`src/features/` に機能のディレクトリを足すと、その機能の import 制限は自動で付く。barrel ファイル（index.ts での再 export）は作らない方針だが、lint では検査していない。
 
 `main` にマージすると GitHub Actions がビルドして GitHub Pages に公開する。

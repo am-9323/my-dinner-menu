@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "oxlint && node scripts/check-feature-lint.mjs",
+    "lint": "node node_modules/oxlint/bin/oxlint",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test"
