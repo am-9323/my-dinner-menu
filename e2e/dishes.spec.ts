@@ -1,0 +1,83 @@
+import { expect, test } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('./')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+})
+
+async function addDish(page: import('@playwright/test').Page, name: string) {
+  await page.getByRole('button', { name: '追加' }).click()
+  await page.getByLabel('料理名').fill(name)
+  await page.getByRole('radio', { name: '肉' }).click()
+  await page.getByRole('radio', { name: '洋' }).click()
+  await page.getByLabel(/^タグ/).fill('子ども 簡単')
+  await page.getByRole('button', { name: '保存' }).click()
+}
+
+test('初回は仮の料理が並ぶ', async ({ page }) => {
+  await expect(page.getByRole('button', { name: /生姜焼き/ })).toBeVisible()
+})
+
+test('料理を登録すると、再読み込みしても一覧に残る', async ({ page }) => {
+  await addDish(page, 'ハンバーグ')
+  const item = page.getByRole('button', { name: /ハンバーグ/ })
+  await expect(item).toContainText('肉')
+  await expect(item).toContainText('洋')
+  await expect(item).toContainText('子ども')
+  await page.reload()
+  await expect(page.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
+})
+
+test('料理名と主な食材が空だと保存できない', async ({ page }) => {
+  await page.getByRole('button', { name: '追加' }).click()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('料理名を入力してください')).toBeVisible()
+  await expect(page.getByText('主な食材を選んでください')).toBeVisible()
+})
+
+test('料理を編集できる', async ({ page }) => {
+  await page.getByRole('button', { name: /生姜焼き/ }).click()
+  await page.getByLabel('料理名').fill('豚の生姜焼き')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: /豚の生姜焼き/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: /豚の生姜焼き/ })).toBeVisible()
+})
+
+test('料理を削除できる', async ({ page }) => {
+  await page.getByRole('button', { name: /生姜焼き/ }).click()
+  await page.getByRole('button', { name: '削除', exact: true }).click()
+  await page.getByRole('button', { name: '削除する' }).click()
+  await expect(page.getByRole('button', { name: /生姜焼き/ })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: /生姜焼き/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /鮭の塩焼き/ })).toBeVisible()
+})
+
+test('壊れた保存データはエラー表示し、上書きしない', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('my-dinner-menu', '{broken'))
+  await page.reload()
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('my-dinner-menu'))).toBe('{broken')
+})
+
+test('献立と設定は準備中', async ({ page }) => {
+  await page.getByRole('button', { name: '献立' }).click()
+  await expect(page.getByText('準備中')).toBeVisible()
+})
+
+test('編集画面を開いたままスクロールせずに保存・削除へ届く', async ({ page }) => {
+  await page.getByRole('button', { name: /生姜焼き/ }).click()
+  const viewport = page.viewportSize()!
+  for (const name of ['保存', '削除']) {
+    const button = page.getByRole('button', { name, exact: true })
+    // 開くアニメーションが終わるまで待つ
+    await expect
+      .poll(async () => {
+        const box = await button.boundingBox()
+        return box ? box.y + box.height : Infinity
+      })
+      .toBeLessThanOrEqual(viewport.height)
+  }
+})
