@@ -46,3 +46,9 @@ export function rerollDay(context: Context & { days: DaySlot[]; index: DayIndex 
 export function unmetRules({ dishes, weeks, weekStart, days }: Omit<Context, 'random'> & { days: DaySlot[] }): string[] {
   return evaluate({ dishes, rules: RULES, weekStart, lastWeek: lastWeekDishes(weeks, weekStart), days })
 }
+
+/** 画面に出す名前。外食、または削除した料理はそれと分かる名前にする */
+export function slotName(slot: DaySlot, dishes: Dish[]): string {
+  if (slot.kind === 'eatOut') return '外食・作らない'
+  return dishes.find((d) => d.id === slot.dishId)?.name ?? '（削除した料理）'
+}
