@@ -40,7 +40,8 @@ function Shell({ initial }: { initial: SavedData }) {
       // 保存に失敗している間は、メモリ上の最新を保存済みの古い内容で上書きしない
       if (saveFailed) return
       const result = loadSavedData(() => data.dishes)
-      if (result.ok) setData(result.data)
+      // 古い版のタブが書いた version 1 は、移すと献立が空になる。メモリ上の履歴を消さないよう取り込まない
+      if (result.ok && !result.migrated) setData(result.data)
     }
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) reload()

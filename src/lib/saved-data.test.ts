@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSavedData } from './saved-data'
+import { emptySavedData, parseSavedData } from './saved-data'
 
 const dishes = [
     { id: 'a', name: '生姜焼き', protein: 'meat', genre: 'japanese', tags: ['定番'] },
@@ -11,9 +11,15 @@ const confirmed = { status: 'confirmed', weekStart: '2026-12-14', days, confirme
 const valid = { version: 2, dishes, weeks: [draft, confirmed] }
 const parse = (v: unknown) => parseSavedData(JSON.stringify(v))
 
+describe('emptySavedData', () => {
+  it('現行の version で献立が空のデータを作る', () => {
+    expect(emptySavedData([])).toEqual({ version: 2, dishes: [], weeks: [] })
+  })
+})
+
 describe('parseSavedData', () => {
   it('正しいデータを受け入れる', () => {
-    expect(parse(valid)).toEqual({ ok: true, data: valid })
+    expect(parse(valid)).toEqual({ ok: true, data: valid, migrated: false })
   })
 
   it('料理と献立が0件でも受け入れる', () => {
@@ -24,6 +30,7 @@ describe('parseSavedData', () => {
     expect(parse({ version: 1, dishes })).toEqual({
       ok: true,
       data: { version: 2, dishes, weeks: [] },
+      migrated: true,
     })
   })
 

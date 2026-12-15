@@ -1,4 +1,5 @@
-import { type LoadResult, type SavedData, parseSavedData } from '@/lib/saved-data'
+import { type LoadResult, emptySavedData, parseSavedData } from '@/lib/saved-data'
+import type { SavedData } from '@/lib/saved-data'
 import type { Dish } from '@/types/dish'
 
 // PR プレビューは同じオリジンの別パスで配信されるため、配信パスごとにキーを分ける
@@ -12,9 +13,9 @@ export function loadSavedData(seed: () => Dish[]): LoadResult {
     return { ok: false, error: '保存領域を使えません' }
   }
   if (raw === null) {
-    const data: SavedData = { version: 2, dishes: seed(), weeks: [] }
+    const data = emptySavedData(seed())
     writeSavedData(data)
-    return { ok: true, data }
+    return { ok: true, data, migrated: false }
   }
   return parseSavedData(raw)
 }

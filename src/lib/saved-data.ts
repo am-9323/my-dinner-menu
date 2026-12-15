@@ -3,8 +3,10 @@ import type { DaySlot, WeekPlan } from '@/types/week'
 
 export type SavedData = { version: 2; dishes: Dish[]; weeks: WeekPlan[] }
 
+export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: 2, dishes, weeks: [] })
+
 export type LoadResult =
-  | { ok: true; data: SavedData }
+  | { ok: true; data: SavedData; migrated: boolean } // migrated: 古い version から移した読み込み
   | { ok: false; error: string }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -64,9 +66,10 @@ export function parseSavedData(raw: string): LoadResult {
     return { ok: false, error: '保存データの料理に壊れた項目があります' }
   }
   // version 1 には献立がない。空の履歴として引き継ぐ
-  const weeks = value.version === 1 ? [] : value.weeks
+  const migrated = value.version === 1
+  const weeks = migrated ? [] : value.weeks
   if (!isWeeks(weeks)) {
     return { ok: false, error: '保存データの献立に壊れた項目があります' }
   }
-  return { ok: true, data: { version: 2, dishes: value.dishes, weeks } }
+  return { ok: true, data: { ...emptySavedData(value.dishes), weeks }, migrated }
 }
