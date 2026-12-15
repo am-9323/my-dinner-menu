@@ -1,7 +1,7 @@
 import type { Dish, DishId } from '@/types/dish'
 import type { Rule } from '@/types/rule'
 import type { DayIndex, DaySlot, WeekPlan } from '@/types/week'
-import { propose, type ProposeResult } from './propose'
+import { evaluate, propose, type ProposeResult } from './propose'
 
 // ルールは #6 で追加する
 const RULES: Rule[] = []
@@ -44,13 +44,5 @@ export function rerollDay(context: Context & { days: DaySlot[]; index: DayIndex 
 
 /** 今の7日で守れていないルール。手で直したあとも正しいよう、保存せず毎回数える */
 export function unmetRules({ dishes, weeks, weekStart, days }: Omit<Context, 'random'> & { days: DaySlot[] }): string[] {
-  const fixed = Object.fromEntries(days.map((d, i) => [i, d]))
-  return propose({
-    dishes,
-    rules: RULES,
-    weekStart,
-    lastWeek: lastWeekDishes(weeks, weekStart),
-    fixed,
-    random: Math.random,
-  }).unmet
+  return evaluate({ dishes, rules: RULES, weekStart, lastWeek: lastWeekDishes(weeks, weekStart), days })
 }
