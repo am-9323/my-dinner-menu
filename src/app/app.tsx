@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
+import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
 import type { SavedData } from '@/lib/saved-data'
 import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
@@ -25,7 +26,7 @@ export default function App() {
 const Pending = () => <p className="mt-6 text-muted-foreground">準備中</p>
 
 function Shell({ initial }: { initial: SavedData }) {
-  const [tab, setTab] = useState<Tab>('料理')
+  const [tab, setTab] = useState<Tab>('献立')
   const [data, setData] = useState(initial)
   const [saveFailed, setSaveFailed] = useState(false)
   const update = (next: SavedData) => {
@@ -56,7 +57,7 @@ function Shell({ initial }: { initial: SavedData }) {
   }, [data, saveFailed])
 
   const screens: Record<Tab, React.ReactNode> = {
-    献立: <Pending />,
+    献立: <MenuScreen dishes={data.dishes} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
     設定: <Pending />,
   }
