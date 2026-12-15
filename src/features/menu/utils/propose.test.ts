@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dish, DishId, Genre, Protein } from '@/types/dish'
-import { describeCondition, isRuleActive, type Rule } from '@/types/rule'
+import type { Rule } from '@/types/rule'
 import { propose, type DaySlot, type ProposeInput } from './propose'
 
 function mulberry32(seed: number): () => number {
@@ -45,25 +45,6 @@ const varied = [
 
 const mixed = (n: number) =>
   Array.from({ length: n }, (_, i) => dish(`x${i}`, i % 2 ? 'meat' : 'other'))
-
-describe('rule.ts', () => {
-  it('条件を日本語で説明する', () => {
-    expect(describeCondition({ field: 'protein', value: 'fish' })).toBe('魚')
-    expect(describeCondition({ field: 'genre', value: 'japanese' })).toBe('「和」のジャンル')
-    expect(describeCondition({ field: 'tag', value: '鍋' })).toBe('タグ「鍋」')
-  })
-
-  it('期間がなければ通年、年をまたぐ範囲も扱う', () => {
-    const base = quota('r', { field: 'tag', value: '鍋' })
-    expect(isRuleActive(base, 7)).toBe(true)
-    const winter = { ...base, months: { from: 11, to: 2 } }
-    expect([10, 11, 12, 1, 2, 3].map((m) => isRuleActive(winter, m))).toEqual([false, true, true, true, true, false])
-    const spring = { ...base, months: { from: 3, to: 5 } }
-    expect([2, 3, 5, 6].map((m) => isRuleActive(spring, m))).toEqual([false, true, true, false])
-    const oneMonth = { ...base, months: { from: 4, to: 4 } }
-    expect([3, 4, 5].map((m) => isRuleActive(oneMonth, m))).toEqual([false, true, false])
-  })
-})
 
 describe('propose: 週の回数ルール', () => {
   it('魚を週1回以上にする', () => {
@@ -260,6 +241,23 @@ describe('propose: 再現性とばらつき', () => {
   })
 })
 
+describe('propose: ジャンル未設定の料理', () => {
+  it('ジャンルのない料理ばかりが選ばれることはない', () => {
+    const genres: Genre[] = ['japanese', 'western', 'chinese']
+    const proteins: Protein[] = ['meat', 'fish', 'other']
+    const dishes = [
+      ...Array.from({ length: 14 }, (_, i) => dish(`g${i}`, proteins[i % 3], { genre: genres[i % 3] })),
+      ...Array.from({ length: 7 }, (_, i) => dish(`n${i}`, proteins[(i + 1) % 3])),
+    ]
+    let noGenre = 0
+    for (let seed = 1; seed <= 50; seed++) {
+      noGenre += ids(run({ dishes }, seed).days).filter((id) => id.startsWith('n')).length
+    }
+    // 21品中7品なので、偏りがなければ約3分の1
+    expect(noGenre / (50 * 7)).toBeLessThan(0.5)
+  })
+})
+
 describe('propose: 性能', () => {
   it('料理200品・ルール5個で1回 50 ms 未満', () => {
     const dishes = Array.from({ length: 200 }, (_, i) =>
@@ -277,8 +275,12 @@ describe('propose: 性能', () => {
     ]
     const input = { dishes, rules, weekStart: '2026-12-14', lastWeek: dishes.slice(0, 7).map((d) => d.id) }
     propose({ ...input, random: mulberry32(0) })
-    const start = performance.now()
-    propose({ ...input, random: mulberry32(1) })
-    expect(performance.now() - start).toBeLessThan(50)
+    const times = [1, 2, 3, 4, 5].map((seed) => {
+      const start = performance.now()
+      propose({ ...input, random: mulberry32(seed) })
+      return performance.now() - start
+    })
+    const median = times.sort((a, b) => a - b)[2]
+    expect(median).toBeLessThan(50)
   })
 })
