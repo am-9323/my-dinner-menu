@@ -1,8 +1,6 @@
 import type { Dish, DishId, Genre } from '@/types/dish'
+import type { DayIndex, DaySlot } from '@/types/week'
 import { describeCondition, isRuleActive, matchesCondition, type Rule } from '@/types/rule'
-
-export type DayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6
-export type DaySlot = { kind: 'dish'; dishId: DishId } | { kind: 'eatOut' }
 
 export type ProposeInput = {
   dishes: Dish[]

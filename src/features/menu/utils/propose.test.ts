@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Dish, DishId, Genre, Protein } from '@/types/dish'
 import type { Rule } from '@/types/rule'
-import { propose, type DaySlot, type ProposeInput } from './propose'
+import type { DaySlot } from '@/types/week'
+import { propose, type ProposeInput } from './propose'
 
 function mulberry32(seed: number): () => number {
   let a = seed
