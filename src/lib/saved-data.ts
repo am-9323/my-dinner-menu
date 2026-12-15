@@ -1,6 +1,7 @@
 import { type Dish, GENRES, PROTEINS } from '@/types/dish'
+import type { DaySlot, WeekPlan } from '@/types/week'
 
-export type SavedData = { version: 1; dishes: Dish[] }
+export type SavedData = { version: 2; dishes: Dish[]; weeks: WeekPlan[] }
 
 export type LoadResult =
   | { ok: true; data: SavedData }
@@ -22,6 +23,33 @@ function isDish(v: unknown): v is Dish {
   )
 }
 
+function isDaySlot(v: unknown): v is DaySlot {
+  return (
+    isRecord(v) &&
+    (v.kind === 'eatOut' || (v.kind === 'dish' && typeof v.dishId === 'string'))
+  )
+}
+
+function isWeekPlan(v: unknown): v is WeekPlan {
+  return (
+    isRecord(v) &&
+    (v.status === 'draft' || (v.status === 'confirmed' && typeof v.confirmedAt === 'string')) &&
+    typeof v.weekStart === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v.weekStart) &&
+    Array.isArray(v.days) &&
+    v.days.length === 7 &&
+    v.days.every(isDaySlot)
+  )
+}
+
+function isWeeks(v: unknown): v is WeekPlan[] {
+  return (
+    Array.isArray(v) &&
+    v.every(isWeekPlan) &&
+    new Set(v.map((w) => w.weekStart)).size === v.length
+  )
+}
+
 export function parseSavedData(raw: string): LoadResult {
   let value: unknown
   try {
@@ -29,11 +57,16 @@ export function parseSavedData(raw: string): LoadResult {
   } catch {
     return { ok: false, error: '保存データがJSONとして読めません' }
   }
-  if (!isRecord(value) || value.version !== 1) {
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) {
     return { ok: false, error: '保存データのバージョンが想定と違います' }
   }
   if (!Array.isArray(value.dishes) || !value.dishes.every(isDish)) {
     return { ok: false, error: '保存データの料理に壊れた項目があります' }
   }
-  return { ok: true, data: { version: 1, dishes: value.dishes } }
+  // version 1 には献立がない。空の履歴として引き継ぐ
+  const weeks = value.version === 1 ? [] : value.weeks
+  if (!isWeeks(weeks)) {
+    return { ok: false, error: '保存データの献立に壊れた項目があります' }
+  }
+  return { ok: true, data: { version: 2, dishes: value.dishes, weeks } }
 }

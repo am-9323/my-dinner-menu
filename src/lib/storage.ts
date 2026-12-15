@@ -12,7 +12,7 @@ export function loadSavedData(seed: () => Dish[]): LoadResult {
     return { ok: false, error: '保存領域を使えません' }
   }
   if (raw === null) {
-    const data: SavedData = { version: 1, dishes: seed() }
+    const data: SavedData = { version: 2, dishes: seed(), weeks: [] }
     writeSavedData(data)
     return { ok: true, data }
   }
