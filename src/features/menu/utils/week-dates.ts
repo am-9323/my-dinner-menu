@@ -12,10 +12,20 @@ function format(ms: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 }
 
+/** 今の週の月曜（YYYY-MM-DD）。端末の日付で数える。日曜は前の月曜から始まった週に入る */
+export function thisWeekStart(today: Date): string {
+  const sinceMonday = (today.getDay() + 6) % 7
+  return addDays(todayString(today), -sinceMonday)
+}
+
+/** 端末の日付（YYYY-MM-DD） */
+export function todayString(today: Date): string {
+  return format(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))
+}
+
 /** 今の週の次の月曜（YYYY-MM-DD）。端末の日付で数える。月曜なら翌週の月曜 */
 export function nextWeekStart(today: Date): string {
-  const sinceMonday = (today.getDay() + 6) % 7
-  return addDays(format(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())), 7 - sinceMonday)
+  return addDays(thisWeekStart(today), 7)
 }
 
 export function addDays(date: string, n: number): string {

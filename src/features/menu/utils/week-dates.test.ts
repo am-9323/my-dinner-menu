@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayLabel, nextWeekStart } from './week-dates'
+import { addDays, dayLabel, nextWeekStart, thisWeekStart, todayString } from './week-dates'
+
+describe('thisWeekStart', () => {
+  it('週の途中ならその週の月曜を返す', () => {
+    expect(thisWeekStart(new Date(2026, 11, 16))).toBe('2026-12-14') // 水
+  })
+
+  it('月曜はその日を返す', () => {
+    expect(thisWeekStart(new Date(2026, 11, 14))).toBe('2026-12-14')
+  })
+
+  it('日曜は前の月曜から始まった週に入る', () => {
+    expect(thisWeekStart(new Date(2026, 11, 20, 23, 59))).toBe('2026-12-14')
+    expect(thisWeekStart(new Date(2026, 11, 21, 0, 1))).toBe('2026-12-21')
+  })
+
+  it('月や年をまたぐ', () => {
+    expect(thisWeekStart(new Date(2027, 0, 1))).toBe('2026-12-28')
+  })
+})
+
+describe('todayString', () => {
+  it('端末の日付を YYYY-MM-DD にする', () => {
+    expect(todayString(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
+  })
+})
 
 describe('nextWeekStart', () => {
   it('週の途中なら次の月曜を返す', () => {
