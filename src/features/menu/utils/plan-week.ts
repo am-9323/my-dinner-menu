@@ -1,0 +1,56 @@
+import type { Dish, DishId } from '@/types/dish'
+import type { Rule } from '@/types/rule'
+import type { DayIndex, DaySlot, WeekPlan } from '@/types/week'
+import { propose, type ProposeResult } from './propose'
+
+// ルールは #6 で追加する
+const RULES: Rule[] = []
+
+/** 対象の週より前で、いちばん新しく確定した週の料理 */
+export function lastWeekDishes(weeks: WeekPlan[], weekStart: string): DishId[] {
+  let last: WeekPlan | undefined
+  for (const w of weeks) {
+    if (w.status === 'confirmed' && w.weekStart < weekStart && (!last || w.weekStart > last.weekStart)) last = w
+  }
+  return (last?.days ?? []).flatMap((d) => (d.kind === 'dish' ? [d.dishId] : []))
+}
+
+type Context = { dishes: Dish[]; weeks: WeekPlan[]; weekStart: string; random: () => number }
+
+/** 7日分を提案し直す */
+export function proposeWeek({ dishes, weeks, weekStart, random }: Context): ProposeResult {
+  return propose({ dishes, rules: RULES, weekStart, lastWeek: lastWeekDishes(weeks, weekStart), random })
+}
+
+/**
+ * 1日だけ選び直す。ほかの6日は動かさない。
+ * 料理が2つ以上あれば、その日の今の料理は候補から外して、必ず別の物にする
+ */
+export function rerollDay(context: Context & { days: DaySlot[]; index: DayIndex }): DaySlot {
+  const { dishes, weeks, weekStart, random, days, index } = context
+  const current = days[index]
+  const candidates =
+    current.kind === 'dish' && dishes.length > 1 ? dishes.filter((d) => d.id !== current.dishId) : dishes
+  const fixed = Object.fromEntries(days.flatMap((d, i) => (i === index ? [] : [[i, d]])))
+  return propose({
+    dishes: candidates,
+    rules: RULES,
+    weekStart,
+    lastWeek: lastWeekDishes(weeks, weekStart),
+    fixed,
+    random,
+  }).days[index]
+}
+
+/** 今の7日で守れていないルール。手で直したあとも正しいよう、保存せず毎回数える */
+export function unmetRules({ dishes, weeks, weekStart, days }: Omit<Context, 'random'> & { days: DaySlot[] }): string[] {
+  const fixed = Object.fromEntries(days.map((d, i) => [i, d]))
+  return propose({
+    dishes,
+    rules: RULES,
+    weekStart,
+    lastWeek: lastWeekDishes(weeks, weekStart),
+    fixed,
+    random: Math.random,
+  }).unmet
+}
