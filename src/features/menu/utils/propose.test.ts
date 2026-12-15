@@ -259,6 +259,31 @@ describe('propose: ジャンル未設定の料理', () => {
   })
 })
 
+describe('propose: 探索の質', () => {
+  // 先週の7品を除いた7品で、主な食材が続かない並びがあるときは、先週の料理を必ず避ける
+  const dishes = Array.from({ length: 14 }, (_, i) => dish(`d${i}`, (['meat', 'fish', 'other'] as const)[i % 3]))
+  const hasAlternatingOrder = (ds: Dish[]) => {
+    const count = (p: Protein) => ds.filter((d) => d.protein === p).length
+    return Math.max(count('meat'), count('fish'), count('other')) <= 4 // 7日で同じ食材が続かないのは4日まで
+  }
+
+  it('先週を避けた並びがあるのに先週の料理を使うことがない', () => {
+    let reused = 0
+    let checked = 0
+    for (let seed = 1; seed <= 300; seed++) {
+      const random = mulberry32(seed)
+      const lastWeek = ids(propose({ dishes, rules: [], weekStart: WEEK, random }).days) as DishId[]
+      const rest = dishes.filter((d) => !lastWeek.includes(d.id))
+      if (!hasAlternatingOrder(rest)) continue
+      checked++
+      const next = propose({ dishes, rules: [], weekStart: WEEK, lastWeek, random })
+      if (ids(next.days).some((id) => lastWeek.includes(id as DishId))) reused++
+    }
+    expect(checked).toBeGreaterThan(200)
+    expect(reused).toBe(0)
+  })
+})
+
 describe('propose: 性能', () => {
   it('料理200品・ルール5個で1回 50 ms 未満', () => {
     const dishes = Array.from({ length: 200 }, (_, i) =>

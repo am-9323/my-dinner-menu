@@ -17,9 +17,10 @@ export type ProposeResult = {
 }
 
 const DAYS = 7
-// 出発点の数。料理が少ないと1回の山登りは軽いが局所解に陥りやすいので、出発点を増やす
+// 出発点の数。料理が少ないと1回の山登りは軽いが局所解に陥りやすいので、出発点を増やす。
+// 14品で先週を避けた並びがあるのに外す確率は 300 で約2%、1500 で0%（2000回）
 const MIN_RESTARTS = 10
-const RESTART_BUDGET = 300
+const RESTART_BUDGET = 1500
 // 1つのジャンルがこの日数を超えた分だけ減点する。超えなければジャンルの偏りは問わない
 const GENRE_CAP = 3
 const EAT_OUT = -1
