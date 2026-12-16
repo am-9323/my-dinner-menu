@@ -49,8 +49,3 @@ export function describeRule(rule: Rule): string {
   const period = rule.months ? `（${rule.months.from}〜${rule.months.to}月）` : ''
   return `${describeCondition(rule.condition)}を毎週${rule.minPerWeek}回以上${period}`
 }
-
-export function newRuleId(): string {
-  // randomUUID は HTTPS でない配信や iOS 15.4 未満では未定義
-  return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-}

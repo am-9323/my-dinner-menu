@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { GENRES, GENRE_LABELS, PROTEINS, PROTEIN_LABELS, type Genre, type Protein } from '@/types/dish'
-import { type Rule, type RuleCondition, newRuleId } from '@/types/rule'
+import { type Rule, type RuleCondition } from '@/types/rule'
+import { newId } from '@/lib/id'
 import { parseTags } from '@/lib/tags'
 import { cn } from '@/lib/utils'
 
@@ -43,7 +44,7 @@ const selectClass =
 const toggleItemClass = 'h-11 flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'
 
 function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
-  const [id] = useState(newRuleId) // 開いたときに決める。連打しても同じ id なので reducer が2件目を捨てる
+  const [id] = useState(newId) // 開いたときに決める。連打しても同じ id なので reducer が2件目を捨てる
   const [minPerWeek, setMinPerWeek] = useState(1)
   const [field, setField] = useState<Field>('protein')
   const [protein, setProtein] = useState<Protein | ''>('')

@@ -1,3 +1,5 @@
+import { newId } from '@/lib/id'
+
 export type DishId = string & { readonly __brand: 'DishId' }
 
 export const PROTEINS = ['meat', 'fish', 'other'] as const
@@ -27,7 +29,4 @@ export const GENRE_LABELS: Record<Genre, string> = {
   other: 'その他',
 }
 
-export function newDishId(): DishId {
-  // randomUUID は HTTPS でない配信や iOS 15.4 未満では未定義
-  return (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`) as DishId
-}
+export const newDishId = (): DishId => newId() as DishId
