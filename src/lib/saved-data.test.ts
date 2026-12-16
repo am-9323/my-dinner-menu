@@ -138,6 +138,10 @@ describe('parseSavedData', () => {
         { field: 'genre', value: 'thai' },
         { field: 'tag', value: '' },
         { field: 'tag', value: ' ' },
+        { field: 'tag', value: '鍋、' },
+        { field: 'tag', value: '冬 鍋' },
+        { field: 'tag', value: '冬,鍋' },
+        { field: 'tag', value: ' 鍋' },
         { field: 'tag', value: 1 },
         { field: 'name', value: 'x' },
       ]) {

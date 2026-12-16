@@ -1,4 +1,5 @@
 import { type Dish, GENRES, PROTEINS } from '@/types/dish'
+import { isSingleTag } from '@/lib/tags'
 import type { Rule } from '@/types/rule'
 import type { DaySlot, WeekPlan } from '@/types/week'
 
@@ -65,7 +66,7 @@ function isCondition(v: unknown): boolean {
     case 'genre':
       return (GENRES as readonly unknown[]).includes(v.value)
     case 'tag':
-      return typeof v.value === 'string' && v.value.trim() !== ''
+      return typeof v.value === 'string' && isSingleTag(v.value)
     default:
       return false
   }

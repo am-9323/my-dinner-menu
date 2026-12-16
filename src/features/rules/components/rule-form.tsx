@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { GENRES, GENRE_LABELS, PROTEINS, PROTEIN_LABELS, type Genre, type Protein } from '@/types/dish'
 import { type Rule, type RuleCondition, newRuleId } from '@/types/rule'
+import { parseTags } from '@/lib/tags'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -53,12 +54,17 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
   const [to, setTo] = useState(2)
   const [showErrors, setShowErrors] = useState(false)
 
+  // 料理のタグと同じ分け方にする。末尾の区切りは取り除き、2つ以上は受け付けない
+  const tags = parseTags(tag)
   const condition = ((): RuleCondition | null => {
     if (field === 'protein') return protein ? { field, value: protein } : null
     if (field === 'genre') return genre ? { field, value: genre } : null
-    return tag.trim() ? { field, value: tag.trim() } : null
+    return tags.length === 1 ? { field, value: tags[0] } : null
   })()
-  const missing = { protein: '主な食材を選んでください', genre: 'ジャンルを選んでください', tag: 'タグを入力してください' }[field]
+  const missing =
+    field === 'tag' && tags.length > 1
+      ? 'タグは1つだけ入力してください'
+      : { protein: '主な食材を選んでください', genre: 'ジャンルを選んでください', tag: 'タグを入力してください' }[field]
 
   function submit(e: React.SubmitEvent) {
     e.preventDefault()
@@ -169,10 +175,10 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
                     <button
                       key={t}
                       type="button"
-                      aria-pressed={tag.trim() === t}
+                      aria-pressed={tags.length === 1 && tags[0] === t}
                       className={cn(
                         'h-11 rounded-full border px-4 text-sm',
-                        tag.trim() === t ? 'border-primary bg-primary text-primary-foreground' : 'bg-secondary',
+                        tags.length === 1 && tags[0] === t ? 'border-primary bg-primary text-primary-foreground' : 'bg-secondary',
                       )}
                       onClick={() => setTag(t)}
                     >

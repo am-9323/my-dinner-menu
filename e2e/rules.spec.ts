@@ -101,3 +101,29 @@ test('保存を素早く2回押しても、ルールは1つだけ保存される
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), STORAGE_KEY)
   expect(saved.rules).toHaveLength(1)
 })
+
+async function openTagForm(page: Page) {
+  await page.getByRole('button', { name: '追加' }).click()
+  await page.getByRole('radio', { name: 'タグ' }).click()
+}
+
+test('タグの末尾の区切りは取り除いて保存し、料理のタグと合うので提案に入る', async ({ page }) => {
+  await open(page, WINTER)
+  await openTagForm(page)
+  await page.getByLabel('タグ', { exact: true }).fill('鍋、')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('タグ「鍋」を毎週1回以上')).toBeVisible()
+  await proposeNextWeek(page)
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: NABE })).toHaveCount(1)
+})
+
+test('タグを2つ以上入れると保存できず、1つだけ入力するよう出る', async ({ page }) => {
+  await open(page, WINTER)
+  await openTagForm(page)
+  await page.getByLabel('タグ', { exact: true }).fill('冬 鍋')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('タグは1つだけ入力してください')).toBeVisible()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), STORAGE_KEY)
+  expect(saved.rules).toEqual([])
+})

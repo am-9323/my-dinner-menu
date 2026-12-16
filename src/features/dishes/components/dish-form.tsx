@@ -23,7 +23,7 @@ import {
   newDishId,
 } from '@/types/dish'
 import type { DishAction } from '@/features/dishes/utils/dishes-reducer'
-import { parseTags } from '@/features/dishes/utils/parse-tags'
+import { parseTags } from '@/lib/tags'
 
 type Props = {
   open: boolean
