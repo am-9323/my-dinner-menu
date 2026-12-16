@@ -6,6 +6,14 @@ export type RuleCondition =
   | { field: 'genre'; value: Genre }
   | { field: 'tag'; value: string }
 
+// ルールの入力で許す範囲。画面の選択肢と保存データの検証で共有する
+export const COUNT_RANGE = { min: 1, max: 7 } as const // 毎週の回数
+export const MONTH_RANGE = { min: 1, max: 12 } as const
+
+type Range = { readonly min: number; readonly max: number }
+export const inRange = (v: unknown, { min, max }: Range): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max
+export const rangeValues = ({ min, max }: Range): number[] => Array.from({ length: max - min + 1 }, (_, i) => min + i)
+
 // 配列で前にあるルールほど優先する。両方は守れないとき、後ろのルールを破る
 export type Rule = {
   kind: 'weeklyQuota'

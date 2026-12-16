@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { GENRES, GENRE_LABELS, PROTEINS, PROTEIN_LABELS, type Genre, type Protein } from '@/types/dish'
-import { type Rule, type RuleCondition } from '@/types/rule'
+import { COUNT_RANGE, MONTH_RANGE, type Rule, type RuleCondition, rangeValues } from '@/types/rule'
 import { newId } from '@/lib/id'
 import { parseTags } from '@/lib/tags'
 import { cn } from '@/lib/utils'
@@ -37,7 +37,14 @@ export function RuleFormDrawer({ open, tagOptions, onClose, onSave }: Props) {
 type Field = RuleCondition['field']
 const FIELD_LABELS: Record<Field, string> = { protein: '主な食材', genre: 'ジャンル', tag: 'タグ' }
 const FIELDS = ['protein', 'genre', 'tag'] as const
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
+const COUNTS = rangeValues(COUNT_RANGE)
+const MONTHS = rangeValues(MONTH_RANGE)
+
+// 選んで決める条件（食材・ジャンル）。タグだけは入力なので別に描く
+const CHOICES = {
+  protein: { values: PROTEINS as readonly string[], labels: PROTEIN_LABELS as Record<string, string>, missing: '主な食材を選んでください' },
+  genre: { values: GENRES as readonly string[], labels: GENRE_LABELS as Record<string, string>, missing: 'ジャンルを選んでください' },
+} as const
 
 const selectClass =
   'h-11 w-full rounded-md border border-input bg-transparent px-3 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
@@ -47,8 +54,7 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
   const [id] = useState(newId) // 開いたときに決める。連打しても同じ id なので reducer が2件目を捨てる
   const [minPerWeek, setMinPerWeek] = useState(1)
   const [field, setField] = useState<Field>('protein')
-  const [protein, setProtein] = useState<Protein | ''>('')
-  const [genre, setGenre] = useState<Genre | ''>('')
+  const [choice, setChoice] = useState<{ protein: Protein | ''; genre: Genre | '' }>({ protein: '', genre: '' })
   const [tag, setTag] = useState('')
   const [limited, setLimited] = useState(false)
   const [from, setFrom] = useState(11)
@@ -58,14 +64,12 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
   // 料理のタグと同じ分け方にする。末尾の区切りは取り除き、2つ以上は受け付けない
   const tags = parseTags(tag)
   const condition = ((): RuleCondition | null => {
-    if (field === 'protein') return protein ? { field, value: protein } : null
-    if (field === 'genre') return genre ? { field, value: genre } : null
+    if (field === 'protein') return choice.protein ? { field, value: choice.protein } : null
+    if (field === 'genre') return choice.genre ? { field, value: choice.genre } : null
     return tags.length === 1 ? { field, value: tags[0] } : null
   })()
   const missing =
-    field === 'tag' && tags.length > 1
-      ? 'タグは1つだけ入力してください'
-      : { protein: '主な食材を選んでください', genre: 'ジャンルを選んでください', tag: 'タグを入力してください' }[field]
+    field !== 'tag' ? CHOICES[field].missing : tags.length > 1 ? 'タグは1つだけ入力してください' : 'タグを入力してください'
 
   function submit(e: React.SubmitEvent) {
     e.preventDefault()
@@ -97,7 +101,7 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
             value={minPerWeek}
             onChange={(e) => setMinPerWeek(Number(e.target.value))}
           >
-            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+            {COUNTS.map((n) => (
               <option key={n} value={n}>
                 {n}回
               </option>
@@ -122,39 +126,20 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
           </ToggleGroup>
         </div>
         <div className="flex flex-col gap-2">
-          {field === 'protein' && (
+          {field !== 'tag' && (
             <>
-              <Label id="rule-protein-label">{FIELD_LABELS.protein}</Label>
+              <Label id="rule-choice-label">{FIELD_LABELS[field]}</Label>
               <ToggleGroup
                 type="single"
                 variant="outline"
-                aria-labelledby="rule-protein-label"
+                aria-labelledby="rule-choice-label"
                 className="w-full"
-                value={protein}
-                onValueChange={(v) => setProtein(v as Protein | '')}
+                value={choice[field]}
+                onValueChange={(v) => setChoice({ ...choice, [field]: v })}
               >
-                {PROTEINS.map((p) => (
-                  <ToggleGroupItem key={p} value={p} className={toggleItemClass}>
-                    {PROTEIN_LABELS[p]}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </>
-          )}
-          {field === 'genre' && (
-            <>
-              <Label id="rule-genre-label">{FIELD_LABELS.genre}</Label>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                aria-labelledby="rule-genre-label"
-                className="w-full"
-                value={genre}
-                onValueChange={(v) => setGenre(v as Genre | '')}
-              >
-                {GENRES.map((g) => (
-                  <ToggleGroupItem key={g} value={g} className={toggleItemClass}>
-                    {GENRE_LABELS[g]}
+                {CHOICES[field].values.map((v) => (
+                  <ToggleGroupItem key={v} value={v} className={toggleItemClass}>
+                    {CHOICES[field].labels[v]}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -211,31 +196,9 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
           </ToggleGroup>
           {limited && (
             <div className="flex items-center gap-2">
-              <select
-                aria-label="開始の月"
-                className={selectClass}
-                value={from}
-                onChange={(e) => setFrom(Number(e.target.value))}
-              >
-                {MONTHS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}月
-                  </option>
-                ))}
-              </select>
+              <MonthSelect label="開始の月" value={from} onChange={setFrom} />
               <span aria-hidden>〜</span>
-              <select
-                aria-label="終了の月"
-                className={selectClass}
-                value={to}
-                onChange={(e) => setTo(Number(e.target.value))}
-              >
-                {MONTHS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}月
-                  </option>
-                ))}
-              </select>
+              <MonthSelect label="終了の月" value={to} onChange={setTo} />
             </div>
           )}
           {limited && <p className="text-sm text-muted-foreground">11月〜2月のように、年をまたいで指定できます。</p>}
@@ -250,5 +213,17 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
         </Button>
       </DrawerFooter>
     </form>
+  )
+}
+
+function MonthSelect({ label, value, onChange }: { label: string; value: number; onChange: (month: number) => void }) {
+  return (
+    <select aria-label={label} className={selectClass} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {MONTHS.map((m) => (
+        <option key={m} value={m}>
+          {m}月
+        </option>
+      ))}
+    </select>
   )
 }

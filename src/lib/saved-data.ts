@@ -1,6 +1,6 @@
 import { type Dish, GENRES, PROTEINS } from '@/types/dish'
 import { isSingleTag } from '@/lib/tags'
-import type { Rule } from '@/types/rule'
+import { COUNT_RANGE, MONTH_RANGE, type Rule, inRange } from '@/types/rule'
 import type { DaySlot, WeekPlan } from '@/types/week'
 
 export const LATEST_VERSION = 3 as const
@@ -56,8 +56,6 @@ function isWeeks(v: unknown): v is WeekPlan[] {
   )
 }
 
-const isMonth = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 12
-
 function isCondition(v: unknown): boolean {
   if (!isRecord(v)) return false
   switch (v.field) {
@@ -77,11 +75,9 @@ function isRule(v: unknown): v is Rule {
     isRecord(v) &&
     v.kind === 'weeklyQuota' &&
     typeof v.id === 'string' &&
-    Number.isInteger(v.minPerWeek) &&
-    (v.minPerWeek as number) >= 1 &&
-    (v.minPerWeek as number) <= 7 &&
+    inRange(v.minPerWeek, COUNT_RANGE) &&
     isCondition(v.condition) &&
-    (v.months === undefined || (isRecord(v.months) && isMonth(v.months.from) && isMonth(v.months.to)))
+    (v.months === undefined || (isRecord(v.months) && inRange(v.months.from, MONTH_RANGE) && inRange(v.months.to, MONTH_RANGE)))
   )
 }
 
