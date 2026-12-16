@@ -60,7 +60,7 @@ function Shell({ initial }: { initial: SavedData }) {
   }, [data, saveFailed])
 
   const screens: Record<Tab, React.ReactNode> = {
-    献立: <MenuScreen dishes={data.dishes} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
+    献立: <MenuScreen dishes={data.dishes} rules={data.rules} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
     設定: (
       <>

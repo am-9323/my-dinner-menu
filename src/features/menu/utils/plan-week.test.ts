@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Dish, DishId } from '@/types/dish'
 import type { DayIndex, DaySlot, WeekPlan } from '@/types/week'
+import type { Rule } from '@/types/rule'
 import { lastWeekDishes, proposeWeek, rerollDay, unmetRules } from './plan-week'
 
 const dish = (id: string, protein: Dish['protein'] = 'meat'): Dish => ({
@@ -49,8 +50,33 @@ describe('lastWeekDishes', () => {
 describe('proposeWeek', () => {
   it('確定済みの先週の料理を避ける', () => {
     const last = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6']
-    const { days } = proposeWeek({ dishes: many, weeks: [week('2026-12-14', last)], weekStart: WEEK, random: seeded(1) })
+    const { days } = proposeWeek({ dishes: many, rules: [], weeks: [week('2026-12-14', last)], weekStart: WEEK, random: seeded(1) })
     expect(days.filter((d) => d.kind === 'dish' && last.includes(d.dishId))).toEqual([])
+  })
+})
+
+describe('ルールの反映', () => {
+  const nabe: Dish = { ...dish('nabe', 'fish'), tags: ['鍋'] }
+  const dishes = [...many.slice(0, 9), nabe]
+  const rule: Rule = {
+    kind: 'weeklyQuota',
+    id: 'r',
+    minPerWeek: 1,
+    condition: { field: 'tag', value: '鍋' },
+    months: { from: 11, to: 2 },
+  }
+
+  it('期間内の週の提案に、条件に合う料理が入る', () => {
+    for (const seed of [1, 2, 3]) {
+      const { days } = proposeWeek({ dishes, rules: [rule], weeks: [], weekStart: WEEK, random: seeded(seed) })
+      expect(days).toContainEqual(slot('nabe'))
+    }
+  })
+
+  it('守れていない7日は、手で直したあとでも挙げる', () => {
+    const days = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'].map(slot)
+    expect(unmetRules({ dishes, rules: [rule], weeks: [], weekStart: WEEK, days })).toHaveLength(1)
+    expect(unmetRules({ dishes, rules: [rule], weeks: [], weekStart: '2026-06-22', days })).toEqual([])
   })
 })
 
@@ -59,7 +85,7 @@ describe('rerollDay', () => {
 
   it('その日の料理を別の物に変える', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const next = rerollDay({ dishes: many, weeks: [], weekStart: WEEK, random: seeded(seed), days, index: 3 })
+      const next = rerollDay({ dishes: many, rules: [], weeks: [], weekStart: WEEK, random: seeded(seed), days, index: 3 })
       expect(next).not.toEqual(days[3])
     }
   })
@@ -67,6 +93,7 @@ describe('rerollDay', () => {
   it('料理が1つだけなら同じ料理でも返す', () => {
     const next = rerollDay({
       dishes: [dish('only')],
+      rules: [],
       weeks: [],
       weekStart: WEEK,
       random: seeded(1),
@@ -78,7 +105,7 @@ describe('rerollDay', () => {
 
   it('外食の日も料理に選び直せる', () => {
     const withOut = days.map((d, i) => (i === 2 ? ({ kind: 'eatOut' } as DaySlot) : d))
-    const next = rerollDay({ dishes: many, weeks: [], weekStart: WEEK, random: seeded(1), days: withOut, index: 2 as DayIndex })
+    const next = rerollDay({ dishes: many, rules: [], weeks: [], weekStart: WEEK, random: seeded(1), days: withOut, index: 2 as DayIndex })
     expect(next.kind).toBe('dish')
   })
 })
@@ -87,17 +114,17 @@ describe('unmetRules', () => {
   it('手で並べた7日の守れなかった点を数える', () => {
     const dishes = [dish('a'), dish('b')]
     const days = ['a', 'a', 'b', 'b', 'a', 'b', 'a'].map(slot)
-    expect(unmetRules({ dishes, weeks: [], weekStart: WEEK, days })).toContain('同じ料理が同じ週に2回以上ある')
+    expect(unmetRules({ dishes, rules: [], weeks: [], weekStart: WEEK, days })).toContain('同じ料理が同じ週に2回以上ある')
   })
 
   it('守れていれば空', () => {
     const days = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'].map(slot)
-    expect(unmetRules({ dishes: many, weeks: [], weekStart: WEEK, days })).toEqual([])
+    expect(unmetRules({ dishes: many, rules: [], weeks: [], weekStart: WEEK, days })).toEqual([])
   })
 
   it('先週の料理を使っていれば挙げる', () => {
     const days = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6'].map(slot)
     const weeks = [week('2026-12-14', ['d0'])]
-    expect(unmetRules({ dishes: many, weeks, weekStart: WEEK, days })).toEqual(['先週の料理を避けられなかった'])
+    expect(unmetRules({ dishes: many, rules: [], weeks, weekStart: WEEK, days })).toEqual(['先週の料理を避けられなかった'])
   })
 })
