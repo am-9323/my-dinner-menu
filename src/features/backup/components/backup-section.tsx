@@ -60,6 +60,9 @@ export function BackupSection({ data, onReplace }: Props) {
       <p className="mt-2 text-sm text-muted-foreground">
         iPhone は、しばらく開かないサイトのデータを消すことがあります。ファイルに書き出して「ファイル」アプリに保存しておくと、消えても、機種変更しても戻せます。
       </p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        ホーム画面に追加したアプリと Safari では、データが別々に保存されます。Safari で使っていたデータは、Safari で書き出してからホーム画面のアプリで読み込んでください。
+      </p>
       <div className="mt-3 flex gap-2">
         <Button
           className="h-11 flex-1"
