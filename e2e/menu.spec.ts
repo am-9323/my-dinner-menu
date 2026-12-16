@@ -71,6 +71,50 @@ test('料理を手動で指定できる', async ({ page }) => {
   await expect(rows(page).nth(1)).toContainText(dishName(9))
 })
 
+async function drag(page: Page, from: number, to: number) {
+  const a = await rows(page).nth(from).boundingBox()
+  const b = await rows(page).nth(to).boundingBox()
+  if (!a || !b) throw new Error('行が見つからない')
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 10, { steps: 3 })
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 })
+  await page.mouse.up()
+}
+
+test('下書きの日をほかの日にドラッグすると、2日の料理が入れ替わり、再読み込みしても残る', async ({ page }) => {
+  await page.getByRole('button', { name: '提案する' }).click()
+  const before = await names(page)
+  await drag(page, 1, 4)
+  const swapped = before.slice()
+  swapped[1] = before[4]
+  swapped[4] = before[1]
+  await expect.poll(() => names(page)).toEqual(swapped)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  expect(await names(page)).toEqual(swapped)
+})
+
+test('日の詳細の「次の日と入れ替え」で月曜と火曜が入れ替わる', async ({ page }) => {
+  await page.getByRole('button', { name: '提案する' }).click()
+  const before = await names(page)
+  await rows(page).nth(0).click()
+  await expect(page.getByRole('button', { name: '前の日と入れ替え' })).toBeDisabled()
+  await page.getByRole('button', { name: '次の日と入れ替え' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(() => names(page)).toEqual([before[1], before[0], ...before.slice(2)])
+})
+
+test('確定済みの週は、ドラッグしても入れ替わらない', async ({ page }) => {
+  await page.getByRole('button', { name: '提案する' }).click()
+  await page.getByRole('button', { name: '確定', exact: true }).click()
+  await expect(page.getByText('確定済み')).toBeVisible()
+  const before = await names(page)
+  await drag(page, 1, 4)
+  expect(await names(page)).toEqual(before)
+})
+
 test('確定すると読み取り専用になり、再読み込みしても確定のまま残る', async ({ page }) => {
   await page.getByRole('button', { name: '提案する' }).click()
   const planned = await names(page)
