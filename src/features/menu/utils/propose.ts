@@ -1,8 +1,6 @@
 import type { Dish, DishId, Genre } from '@/types/dish'
+import type { DayIndex, DaySlot } from '@/types/week'
 import { describeCondition, isRuleActive, matchesCondition, type Rule } from '@/types/rule'
-
-export type DayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6
-export type DaySlot = { kind: 'dish'; dishId: DishId } | { kind: 'eatOut' }
 
 export type ProposeInput = {
   dishes: Dish[]
@@ -19,9 +17,10 @@ export type ProposeResult = {
 }
 
 const DAYS = 7
-// 出発点の数。料理が少ないと1回の山登りは軽いが局所解に陥りやすいので、出発点を増やす
+// 出発点の数。料理が少ないと1回の山登りは軽いが局所解に陥りやすいので、出発点を増やす。
+// 14品で先週を避けた並びがあるのに外す確率は 300 で約2%、1500 で0%（2000回）
 const MIN_RESTARTS = 10
-const RESTART_BUDGET = 300
+const RESTART_BUDGET = 1500
 // 1つのジャンルがこの日数を超えた分だけ減点する。超えなければジャンルの偏りは問わない
 const GENRE_CAP = 3
 const EAT_OUT = -1
@@ -127,13 +126,15 @@ function baseCriteria(items: Item[]): Criterion[] {
   ]
 }
 
-/**
- * 登録した料理から7日分の主菜を選ぶ。
- * 守る順: 有効なルール（配列の順）→ 同じ料理を重ねない → 主な食材が続かない → 先週を避ける → ジャンルを偏らせない
- * 料理が1つもなく、固定していない日があれば例外を投げる。呼び出す側で先に確かめる
- */
-export function propose(input: ProposeInput): ProposeResult {
-  const { dishes, random } = input
+type Setup = {
+  items: Item[]
+  fixedPlan: Map<number, number>
+  criteria: Criterion[]
+}
+
+// 固定日の料理を items に引き当て、守る項目を優先順に並べる
+function setup(input: Omit<ProposeInput, 'random'>): Setup {
+  const { dishes } = input
   const fixed = input.fixed ?? {}
   const last = new Set(input.lastWeek)
   const month = monthOfWeek(input.weekStart)
@@ -157,15 +158,37 @@ export function propose(input: ProposeInput): ProposeResult {
     fixedPlan.set(day, index)
   }
 
+  const criteria = [
+    ...input.rules.filter((r) => isRuleActive(r, month)).map((r) => ruleCriterion(r, items)),
+    ...baseCriteria(items),
+  ]
+  return { items, fixedPlan, criteria }
+}
+
+const unmetOf = (criteria: Criterion[], cost: number[]) =>
+  criteria.flatMap((c, i) => (c.unmet && cost[i] > 0 ? [c.unmet(cost[i])] : []))
+
+/** 決まった7日で守れていないルールの説明（優先順位の高い順）。提案と同じ項目で数える */
+export function evaluate(input: Omit<ProposeInput, 'random' | 'fixed'> & { days: DaySlot[] }): string[] {
+  const { fixedPlan, criteria } = setup({ ...input, fixed: Object.fromEntries(input.days.map((d, i) => [i, d])) })
+  const plan = input.days.map((_, day) => fixedPlan.get(day) as number)
+  return unmetOf(criteria, criteria.map((c) => c.score(plan)))
+}
+
+/**
+ * 登録した料理から7日分の主菜を選ぶ。
+ * 守る順: 有効なルール（配列の順）→ 同じ料理を重ねない → 主な食材が続かない → 先週を避ける → ジャンルを偏らせない
+ * 料理が1つもなく、固定していない日があれば例外を投げる。呼び出す側で先に確かめる
+ */
+export function propose(input: ProposeInput): ProposeResult {
+  const { dishes, random } = input
+  const { items, fixedPlan, criteria } = setup(input)
+
   const openDays = Array.from({ length: DAYS }, (_, i) => i).filter((i) => !fixedPlan.has(i))
   if (openDays.length > 0 && dishes.length === 0) {
     throw new Error('料理が登録されていません')
   }
 
-  const criteria = [
-    ...input.rules.filter((r) => isRuleActive(r, month)).map((r) => ruleCriterion(r, items)),
-    ...baseCriteria(items),
-  ]
   const cost = (plan: Plan) => criteria.map((c) => c.score(plan))
   const dishIndexes = dishes.map((_, i) => i)
 
@@ -227,7 +250,7 @@ export function propose(input: ProposeInput): ProposeResult {
     }
   }
 
-  const unmet = criteria.flatMap((c, i) => (c.unmet && bestCost[i] > 0 ? [c.unmet(bestCost[i])] : []))
+  const unmet = unmetOf(criteria, bestCost)
   const days = best.map((p): DaySlot => (p === EAT_OUT ? { kind: 'eatOut' } : { kind: 'dish', dishId: items[p].id }))
   return { days, unmet }
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Dish, DishId, Genre, Protein } from '@/types/dish'
 import type { Rule } from '@/types/rule'
-import { propose, type DaySlot, type ProposeInput } from './propose'
+import type { DaySlot } from '@/types/week'
+import { evaluate, propose, type ProposeInput } from './propose'
 
 function mulberry32(seed: number): () => number {
   let a = seed
@@ -258,6 +259,31 @@ describe('propose: ジャンル未設定の料理', () => {
   })
 })
 
+describe('propose: 探索の質', () => {
+  // 先週の7品を除いた7品で、主な食材が続かない並びがあるときは、先週の料理を必ず避ける
+  const dishes = Array.from({ length: 14 }, (_, i) => dish(`d${i}`, (['meat', 'fish', 'other'] as const)[i % 3]))
+  const hasAlternatingOrder = (ds: Dish[]) => {
+    const count = (p: Protein) => ds.filter((d) => d.protein === p).length
+    return Math.max(count('meat'), count('fish'), count('other')) <= 4 // 7日で同じ食材が続かないのは4日まで
+  }
+
+  it('先週を避けた並びがあるのに先週の料理を使うことがない', () => {
+    let reused = 0
+    let checked = 0
+    for (let seed = 1; seed <= 300; seed++) {
+      const random = mulberry32(seed)
+      const lastWeek = ids(propose({ dishes, rules: [], weekStart: WEEK, random }).days) as DishId[]
+      const rest = dishes.filter((d) => !lastWeek.includes(d.id))
+      if (!hasAlternatingOrder(rest)) continue
+      checked++
+      const next = propose({ dishes, rules: [], weekStart: WEEK, lastWeek, random })
+      if (ids(next.days).some((id) => lastWeek.includes(id as DishId))) reused++
+    }
+    expect(checked).toBeGreaterThan(200)
+    expect(reused).toBe(0)
+  })
+})
+
 describe('propose: 性能', () => {
   it('料理200品・ルール5個で1回 50 ms 未満', () => {
     const dishes = Array.from({ length: 200 }, (_, i) =>
@@ -282,5 +308,38 @@ describe('propose: 性能', () => {
     })
     const median = times.sort((a, b) => a - b)[2]
     expect(median).toBeLessThan(50)
+  })
+})
+
+describe('evaluate', () => {
+  const dishes = [dish('m1', 'meat'), dish('m2', 'meat'), dish('f1', 'fish'), dish('o1', 'other')]
+  const slot = (id: string): DaySlot => ({ kind: 'dish', dishId: id as DishId })
+  const week = (...xs: string[]) => xs.map(slot)
+  const base = { dishes, rules: [], weekStart: WEEK }
+
+  it('守れている7日は空', () => {
+    const days = [...week('m1', 'f1', 'm2', 'o1'), ...Array.from({ length: 3 }, (): DaySlot => ({ kind: 'eatOut' }))]
+    expect(evaluate({ ...base, days })).toEqual([])
+  })
+
+  it('重複・食材の連続・先週の再登場を、優先順位の順に挙げる', () => {
+    const days = week('m1', 'm1', 'f1', 'o1', 'f1', 'o1', 'f1')
+    expect(evaluate({ ...base, lastWeek: ['o1' as DishId], days })).toEqual([
+      '同じ料理が同じ週に2回以上ある',
+      '主な食材が2日続く日がある',
+      '先週の料理を避けられなかった',
+    ])
+  })
+
+  it('ルールを守れていなければ先頭に挙げる', () => {
+    const days = [...week('m1', 'f1', 'm2', 'o1'), ...Array.from({ length: 3 }, (): DaySlot => ({ kind: 'eatOut' }))]
+    const rules = [quota('nabe', { field: 'tag', value: '鍋' })]
+    expect(evaluate({ ...base, rules, days })).toEqual(['タグ「鍋」を週1回以上（0回）'])
+  })
+
+  it('提案が返す unmet と同じ結果になる', () => {
+    const input = { dishes: mixed(5), rules: [], weekStart: WEEK }
+    const r = run(input)
+    expect(evaluate({ ...input, days: r.days })).toEqual(r.unmet)
   })
 })

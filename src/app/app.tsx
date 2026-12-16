@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
+import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
 import type { SavedData } from '@/lib/saved-data'
 import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
+import { IS_PREVIEW } from '@/app/preview-samples'
+import { PreviewTools } from '@/app/preview-tools'
 
 const TABS = ['献立', '料理', '設定'] as const
 type Tab = (typeof TABS)[number]
@@ -25,7 +28,7 @@ export default function App() {
 const Pending = () => <p className="mt-6 text-muted-foreground">準備中</p>
 
 function Shell({ initial }: { initial: SavedData }) {
-  const [tab, setTab] = useState<Tab>('料理')
+  const [tab, setTab] = useState<Tab>('献立')
   const [data, setData] = useState(initial)
   const [saveFailed, setSaveFailed] = useState(false)
   const update = (next: SavedData) => {
@@ -39,7 +42,8 @@ function Shell({ initial }: { initial: SavedData }) {
       // 保存に失敗している間は、メモリ上の最新を保存済みの古い内容で上書きしない
       if (saveFailed) return
       const result = loadSavedData(() => data.dishes)
-      if (result.ok) setData(result.data)
+      // 古い版のタブが書いた version 1 は、移すと献立が空になる。メモリ上の履歴を消さないよう取り込まない
+      if (result.ok && !result.migrated) setData(result.data)
     }
     const onStorage = (e: StorageEvent) => {
       if (e.key === STORAGE_KEY) reload()
@@ -56,9 +60,14 @@ function Shell({ initial }: { initial: SavedData }) {
   }, [data, saveFailed])
 
   const screens: Record<Tab, React.ReactNode> = {
-    献立: <Pending />,
+    献立: <MenuScreen dishes={data.dishes} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
-    設定: <Pending />,
+    設定: (
+      <>
+        <Pending />
+        {IS_PREVIEW && <PreviewTools dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />}
+      </>
+    ),
   }
 
   return (

@@ -3,10 +3,16 @@ import { expect, test } from '@playwright/test'
 // アプリは配信パス(vite の base)ごとに保存キーを分ける
 const STORAGE_KEY = 'my-dinner-menu:/my-dinner-menu/'
 
+// 起動時は献立タブが開く
+async function openDishes(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: '料理', exact: true }).click()
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
+  await openDishes(page)
 })
 
 async function addDish(page: import('@playwright/test').Page, name: string) {
@@ -29,6 +35,7 @@ test('料理を登録すると、再読み込みしても一覧に残る', async
   await expect(item).toContainText('洋')
   await expect(item).toContainText('子ども')
   await page.reload()
+  await openDishes(page)
   await expect(page.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
 })
 
@@ -45,6 +52,7 @@ test('料理を編集できる', async ({ page }) => {
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /豚の生姜焼き/ })).toBeVisible()
   await page.reload()
+  await openDishes(page)
   await expect(page.getByRole('button', { name: /豚の生姜焼き/ })).toBeVisible()
 })
 
@@ -54,6 +62,7 @@ test('料理を削除できる', async ({ page }) => {
   await page.getByRole('button', { name: '削除する' }).click()
   await expect(page.getByRole('button', { name: /生姜焼き/ })).toHaveCount(0)
   await page.reload()
+  await openDishes(page)
   await expect(page.getByRole('button', { name: /生姜焼き/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /鮭の塩焼き/ })).toBeVisible()
 })
@@ -65,8 +74,8 @@ test('壊れた保存データはエラー表示し、上書きしない', async
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe('{broken')
 })
 
-test('献立と設定は準備中', async ({ page }) => {
-  await page.getByRole('button', { name: '献立' }).click()
+test('設定は準備中', async ({ page }) => {
+  await page.getByRole('button', { name: '設定' }).click()
   await expect(page.getByText('準備中')).toBeVisible()
 })
 
@@ -102,6 +111,7 @@ test('crypto.randomUUID がない環境でも起動し、料理を追加でき�
   })
   await page.evaluate(() => localStorage.clear())
   await page.reload()
+  await openDishes(page)
   await expect(page.getByRole('button', { name: /生姜焼き/ })).toBeVisible()
   await addDish(page, 'カレー')
   await expect(page.getByRole('button', { name: /カレー/ })).toBeVisible()
@@ -120,6 +130,7 @@ test('保存領域を読めない環境ではエラーを表示する', async ({
 test('別のタブで保存した内容が、このタブにも反映される', async ({ page, context }) => {
   const other = await context.newPage()
   await other.goto('./')
+  await openDishes(other)
   await addDish(other, 'ハンバーグ')
   await expect(other.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
   // storage イベントで取り込む
