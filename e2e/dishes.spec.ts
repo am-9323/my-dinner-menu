@@ -24,8 +24,36 @@ async function addDish(page: import('@playwright/test').Page, name: string) {
   await page.getByRole('button', { name: '保存' }).click()
 }
 
-test('初回は仮の料理が並ぶ', async ({ page }) => {
-  await expect(page.getByRole('button', { name: /生姜焼き/ })).toBeVisible()
+test('初回は用意したサンプルの料理が22品並ぶ', async ({ page }) => {
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(22)
+  await expect(page.getByRole('button', { name: /ミートソース/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /ナスの挟み焼き/ })).toBeVisible()
+})
+
+test('保存データがあるときは、サンプルの料理を足さない', async ({ page }) => {
+  const saved = { version: 3, dishes: [{ id: 'd1', name: '手持ちの一品', protein: 'meat', tags: [] }], weeks: [], rules: [] }
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, JSON.stringify(saved)])
+  await page.reload()
+  await openDishes(page)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /手持ちの一品/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /ミートソース/ })).toHaveCount(0)
+})
+
+test('設定の「見本の料理を足す」は、同じ名前がない見本だけを足す', async ({ page }) => {
+  const saved = { version: 3, dishes: [{ id: 'd1', name: 'カレー', protein: 'fish', tags: [] }], weeks: [], rules: [] }
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, JSON.stringify(saved)])
+  await page.reload()
+  await page.getByRole('button', { name: '設定', exact: true }).click()
+  const add = page.getByRole('button', { name: '見本の料理を足す' })
+  await add.click()
+  await expect(page.getByRole('status').filter({ hasText: '21品を足しました' })).toBeVisible()
+  await add.click()
+  await expect(page.getByRole('status').filter({ hasText: '足す見本はありません' })).toBeVisible()
+  await page.reload()
+  await openDishes(page)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(22)
+  await expect(page.getByRole('button', { name: /カレー/ })).toContainText('魚')
 })
 
 test('料理を登録すると、再読み込みしても一覧に残る', async ({ page }) => {
@@ -64,7 +92,7 @@ test('料理を削除できる', async ({ page }) => {
   await page.reload()
   await openDishes(page)
   await expect(page.getByRole('button', { name: /生姜焼き/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /鮭の塩焼き/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /肉じゃが/ })).toBeVisible()
 })
 
 test('壊れた保存データはエラー表示し、上書きしない', async ({ page }) => {
@@ -100,9 +128,9 @@ test('保存に失敗しても画面は消えず、メッセージを出す', as
       throw new DOMException('quota', 'QuotaExceededError')
     }
   })
-  await addDish(page, 'カレー')
+  await addDish(page, 'グラタン')
   await expect(page.getByRole('alert')).toContainText('保存できませんでした')
-  await expect(page.getByRole('button', { name: /カレー/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /グラタン/ })).toBeVisible()
 })
 
 test('crypto.randomUUID がない環境でも起動し、料理を追加できる', async ({ page }) => {
@@ -113,8 +141,8 @@ test('crypto.randomUUID がない環境でも起動し、料理を追加でき�
   await page.reload()
   await openDishes(page)
   await expect(page.getByRole('button', { name: /生姜焼き/ })).toBeVisible()
-  await addDish(page, 'カレー')
-  await expect(page.getByRole('button', { name: /カレー/ })).toBeVisible()
+  await addDish(page, 'グラタン')
+  await expect(page.getByRole('button', { name: /グラタン/ })).toBeVisible()
 })
 
 test('保存領域を読めない環境ではエラーを表示する', async ({ page }) => {
@@ -137,8 +165,8 @@ test('別のタブで保存した内容が、このタブにも反映される',
   await expect(page.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
 
   // 取り込んだ状態から追加しても、別タブの追加分が消えない
-  await addDish(page, 'カレー')
+  await addDish(page, 'グラタン')
   await other.bringToFront()
-  await expect(other.getByRole('button', { name: /カレー/ })).toBeVisible()
+  await expect(other.getByRole('button', { name: /グラタン/ })).toBeVisible()
   await expect(other.getByRole('button', { name: /ハンバーグ/ })).toBeVisible()
 })
