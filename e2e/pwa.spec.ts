@@ -32,9 +32,9 @@ test('マニフェストがつながり、ホーム画面に追加できる項�
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes')
 })
 
-// Playwright の WebKit は Service Worker を使えない環境があるため、CI（WebKit）では実機確認に任せ、Chromium で確かめる
+// Playwright の Service Worker 対応は Chromium だけ（https://playwright.dev/docs/service-workers）。pwa-chromium で確かめる
 test.describe('Service Worker', () => {
-  test.skip(({ browserName }) => browserName === 'webkit', 'Playwright の WebKit では Service Worker を安定して使えないため Chromium だけで確かめる')
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright の Service Worker 対応は Chromium だけ')
 
   test('登録され、再読み込み後にページを制御し、オフラインでも開ける', async ({ page, context }) => {
     await page.goto('./')
@@ -48,11 +48,12 @@ test.describe('Service Worker', () => {
     await expect(page.getByRole('heading', { name: '献立' })).toBeVisible()
   })
 
-  test('Service Worker は保存データ（localStorage）を触らない', async ({ page }) => {
+  test('本番の Service Worker は、PR プレビューのパスには本番の画面を返さない', async ({ page }) => {
     await page.goto('./')
-    await page.evaluate(() => localStorage.setItem('pwa-test', 'keep'))
     await page.evaluate(swReady)
-    await page.reload()
-    expect(await page.evaluate(() => localStorage.getItem('pwa-test'))).toBe('keep')
+    const own = await page.reload()
+    expect(own?.fromServiceWorker()).toBe(true)
+    const preview = await page.goto('./pr/99/')
+    expect(preview?.fromServiceWorker()).toBe(false)
   })
 })

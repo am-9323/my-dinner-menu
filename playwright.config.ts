@@ -14,6 +14,12 @@ export default defineConfig({
   projects: [
     // 実際に使う iPhone の Safari に近い環境（WebKit エンジン＋iPhone の画面サイズ）
     { name: 'iphone-webkit', use: { ...devices['iPhone 15'] } },
+    // Playwright の Service Worker 対応は Chromium だけ。PWA の確かめは iPhone の画面サイズの Chromium でも行う
+    {
+      name: 'pwa-chromium',
+      testMatch: /pwa\.spec\.ts/,
+      use: { ...devices['iPhone 15'], browserName: 'chromium', defaultBrowserType: 'chromium' },
+    },
   ],
   webServer: {
     command: `npm run build && npm run preview -- --port ${port} --strictPort`,
