@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { DayList } from '@/features/menu/components/day-list'
 import { DayDrawer, type EditingDay } from '@/features/menu/components/day-drawer'
-import { proposeWeek, rerollDay, slotName, unmetRules } from '@/features/menu/utils/plan-week'
+import { proposeWeek, rerollDay, unmetRules } from '@/features/menu/utils/plan-week'
 import {
   addDays,
   dayLabel,
@@ -23,7 +24,6 @@ type Props = {
   onChange: (weeks: WeekPlan[]) => void
 }
 
-const DAY_INDEXES: DayIndex[] = [0, 1, 2, 3, 4, 5, 6]
 const random = Math.random
 
 /** 今日の日付。アプリを開いたまま日をまたぐ（iOS は PWA を再開する）ので、画面に戻るたびに取り直す */
@@ -118,36 +118,13 @@ export function MenuScreen({ dishes, rules, weeks, onChange }: Props) {
               守れなかったルール: {unmet.join('、')}
             </p>
           )}
-          <ul className="mt-4 flex flex-col gap-2">
-            {DAY_INDEXES.map((i) => {
-              const date = addDays(weekStart, i)
-              const isToday = date === todayDate
-              const row = (
-                <>
-                  <span className="w-24 shrink-0 text-sm text-muted-foreground">{dayLabel(date)}</span>
-                  <span className="font-medium">{slotName(plan.days[i], dishes)}</span>
-                  {isToday && <Badge className="ml-auto">今日</Badge>}
-                </>
-              )
-              const className =
-                'flex min-h-11 w-full items-center rounded-lg border bg-card px-4 py-3 text-left'
-              return (
-                <li key={i} aria-current={isToday ? 'date' : undefined}>
-                  {plan.status === 'draft' ? (
-                    <button
-                      type="button"
-                      className={className}
-                      onClick={() => setSelected({ weekStart, index: i })}
-                    >
-                      {row}
-                    </button>
-                  ) : (
-                    <div className={className}>{row}</div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <DayList
+            plan={plan}
+            dishes={dishes}
+            todayDate={todayDate}
+            onSelect={(index) => setSelected({ weekStart, index })}
+            onSwap={(from, to) => dispatch({ type: 'swapDays', weekStart, from, to })}
+          />
           {plan.status === 'draft' && (
             <div className="mt-4 flex gap-2">
               <Button
@@ -181,6 +158,13 @@ export function MenuScreen({ dishes, rules, weeks, onChange }: Props) {
             const slot = rerollDay({ ...context, random, days: plan.days, index: editingDay.index })
             dispatch({ type: 'setDay', weekStart, index: editingDay.index, slot })
           }
+        }}
+        onSwapWithNeighbor={(offset) => {
+          if (!editingDay) return
+          const to = (editingDay.index + offset) as DayIndex
+          dispatch({ type: 'swapDays', weekStart, from: editingDay.index, to })
+          // 入れ替えた料理を追って、開いている日も隣に移す
+          setSelected({ weekStart, index: to })
         }}
         onPick={(slot) => {
           if (editingDay) dispatch({ type: 'setDay', weekStart, index: editingDay.index, slot })
