@@ -2,8 +2,7 @@ import { RulesScreen } from '@/features/rules/components/rules-screen'
 import { BackupSection } from '@/features/backup/components/backup-section'
 import { uniqueTags } from '@/features/dishes/utils/unique-tags'
 import type { SavedData } from '@/lib/saved-data'
-import { IS_PREVIEW } from '@/app/preview-samples'
-import { PreviewTools } from '@/app/preview-tools'
+import { SampleSection } from '@/features/dishes/components/sample-section'
 
 export function SettingsScreen({ data, onChange }: { data: SavedData; onChange: (next: SavedData) => boolean }) {
   return (
@@ -17,7 +16,7 @@ export function SettingsScreen({ data, onChange }: { data: SavedData; onChange: 
         />
       </div>
       <BackupSection data={data} onReplace={onChange} />
-      {IS_PREVIEW && <PreviewTools dishes={data.dishes} onChange={(dishes) => onChange({ ...data, dishes })} />}
+      <SampleSection dishes={data.dishes} onChange={(dishes) => onChange({ ...data, dishes })} />
     </>
   )
 }

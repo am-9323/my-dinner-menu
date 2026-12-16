@@ -40,6 +40,22 @@ test('保存データがあるときは、サンプルの料理を足さない',
   await expect(page.getByRole('button', { name: /ミートソース/ })).toHaveCount(0)
 })
 
+test('設定の「見本の料理を足す」は、同じ名前がない見本だけを足す', async ({ page }) => {
+  const saved = { version: 3, dishes: [{ id: 'd1', name: 'カレー', protein: 'fish', tags: [] }], weeks: [], rules: [] }
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, JSON.stringify(saved)])
+  await page.reload()
+  await page.getByRole('button', { name: '設定', exact: true }).click()
+  const add = page.getByRole('button', { name: '見本の料理を足す' })
+  await add.click()
+  await expect(page.getByRole('status').filter({ hasText: '21品を足しました' })).toBeVisible()
+  await add.click()
+  await expect(page.getByRole('status').filter({ hasText: '足す見本はありません' })).toBeVisible()
+  await page.reload()
+  await openDishes(page)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(22)
+  await expect(page.getByRole('button', { name: /カレー/ })).toContainText('魚')
+})
+
 test('料理を登録すると、再読み込みしても一覧に残る', async ({ page }) => {
   await addDish(page, 'ハンバーグ')
   const item = page.getByRole('button', { name: /ハンバーグ/ })
