@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "node node_modules/oxlint/bin/oxlint",
     "typecheck": "tsc -b",
+    "samples": "node scripts/convert-sample-dishes.mjs",
     "test": "vitest run",
     "e2e": "playwright test"
   },
