@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
+import { RulesScreen } from '@/features/rules/components/rules-screen'
 import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
 import type { SavedData } from '@/lib/saved-data'
@@ -24,8 +25,6 @@ export default function App() {
   }
   return <Shell initial={loaded.data} />
 }
-
-const Pending = () => <p className="mt-6 text-muted-foreground">準備中</p>
 
 function Shell({ initial }: { initial: SavedData }) {
   const [tab, setTab] = useState<Tab>('献立')
@@ -64,7 +63,14 @@ function Shell({ initial }: { initial: SavedData }) {
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
     設定: (
       <>
-        <Pending />
+        <h1 className="text-2xl font-bold">設定</h1>
+        <div className="mt-4">
+          <RulesScreen
+            rules={data.rules}
+            tagOptions={[...new Set(data.dishes.flatMap((d) => d.tags))]}
+            onChange={(rules) => update({ ...data, rules })}
+          />
+        </div>
         {IS_PREVIEW && <PreviewTools dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />}
       </>
     ),
