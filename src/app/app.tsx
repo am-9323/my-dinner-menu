@@ -5,6 +5,8 @@ import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
 import type { SavedData } from '@/lib/saved-data'
 import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
+import { IS_PREVIEW } from '@/app/preview-samples'
+import { PreviewTools } from '@/app/preview-tools'
 
 const TABS = ['献立', '料理', '設定'] as const
 type Tab = (typeof TABS)[number]
@@ -60,7 +62,12 @@ function Shell({ initial }: { initial: SavedData }) {
   const screens: Record<Tab, React.ReactNode> = {
     献立: <MenuScreen dishes={data.dishes} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
-    設定: <Pending />,
+    設定: (
+      <>
+        <Pending />
+        {IS_PREVIEW && <PreviewTools dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />}
+      </>
+    ),
   }
 
   return (
