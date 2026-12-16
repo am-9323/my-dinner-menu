@@ -13,10 +13,12 @@ import {
 } from '@/features/menu/utils/week-dates'
 import { type WeekAction, weeksReducer } from '@/features/menu/utils/weeks-reducer'
 import type { Dish } from '@/types/dish'
+import type { Rule } from '@/types/rule'
 import type { DayIndex, WeekPlan } from '@/types/week'
 
 type Props = {
   dishes: Dish[]
+  rules: Rule[]
   weeks: WeekPlan[]
   onChange: (weeks: WeekPlan[]) => void
 }
@@ -39,7 +41,7 @@ function useToday(): Date {
   return today
 }
 
-export function MenuScreen({ dishes, weeks, onChange }: Props) {
+export function MenuScreen({ dishes, rules, weeks, onChange }: Props) {
   const dispatch = (action: WeekAction) => onChange(weeksReducer(weeks, action))
   const today = useToday()
   const todayDate = todayString(today)
@@ -59,7 +61,7 @@ export function MenuScreen({ dishes, weeks, onChange }: Props) {
   const editingDay: EditingDay | null =
     plan?.status === 'draft' && selectable ? { index: selected.index, slot: plan.days[selected.index] } : null
 
-  const context = { dishes, weeks, weekStart }
+  const context = { dishes, rules, weeks, weekStart }
   const proposeAll = () =>
     dispatch({ type: 'draft', weekStart, days: proposeWeek({ ...context, random }).days })
   const unmet = plan?.status === 'draft' ? unmetRules({ ...context, days: plan.days }) : []

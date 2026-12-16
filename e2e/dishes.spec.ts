@@ -74,9 +74,9 @@ test('壊れた保存データはエラー表示し、上書きしない', async
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBe('{broken')
 })
 
-test('設定は準備中', async ({ page }) => {
+test('設定にルールの一覧が出る', async ({ page }) => {
   await page.getByRole('button', { name: '設定' }).click()
-  await expect(page.getByText('準備中')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'ルール' })).toBeVisible()
 })
 
 test('編集画面を開いたままスクロールせずに保存・削除へ届く', async ({ page }) => {

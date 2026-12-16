@@ -5,8 +5,7 @@ import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { placeholderDishes } from '@/features/dishes/utils/placeholder-dishes'
 import type { SavedData } from '@/lib/saved-data'
 import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
-import { IS_PREVIEW } from '@/app/preview-samples'
-import { PreviewTools } from '@/app/preview-tools'
+import { SettingsScreen } from '@/app/settings-screen'
 
 const TABS = ['献立', '料理', '設定'] as const
 type Tab = (typeof TABS)[number]
@@ -25,8 +24,6 @@ export default function App() {
   return <Shell initial={loaded.data} />
 }
 
-const Pending = () => <p className="mt-6 text-muted-foreground">準備中</p>
-
 function Shell({ initial }: { initial: SavedData }) {
   const [tab, setTab] = useState<Tab>('献立')
   const [data, setData] = useState(initial)
@@ -42,7 +39,7 @@ function Shell({ initial }: { initial: SavedData }) {
       // 保存に失敗している間は、メモリ上の最新を保存済みの古い内容で上書きしない
       if (saveFailed) return
       const result = loadSavedData(() => data.dishes)
-      // 古い版のタブが書いた version 1 は、移すと献立が空になる。メモリ上の履歴を消さないよう取り込まない
+      // 古い版のタブが書いた version 1・2 は、移すと献立やルールが空になる。メモリ上の内容を消さないよう、移して読めたものは取り込まない
       if (result.ok && !result.migrated) setData(result.data)
     }
     const onStorage = (e: StorageEvent) => {
@@ -60,14 +57,9 @@ function Shell({ initial }: { initial: SavedData }) {
   }, [data, saveFailed])
 
   const screens: Record<Tab, React.ReactNode> = {
-    献立: <MenuScreen dishes={data.dishes} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
+    献立: <MenuScreen dishes={data.dishes} rules={data.rules} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
-    設定: (
-      <>
-        <Pending />
-        {IS_PREVIEW && <PreviewTools dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />}
-      </>
-    ),
+    設定: <SettingsScreen data={data} onChange={update} />,
   }
 
   return (

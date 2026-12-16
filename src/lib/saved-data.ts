@@ -1,9 +1,13 @@
 import { type Dish, GENRES, PROTEINS } from '@/types/dish'
+import { isSingleTag } from '@/lib/tags'
+import { COUNT_RANGE, MONTH_RANGE, type Rule, inRange } from '@/types/rule'
 import type { DaySlot, WeekPlan } from '@/types/week'
 
-export type SavedData = { version: 2; dishes: Dish[]; weeks: WeekPlan[] }
+export const LATEST_VERSION = 3 as const
 
-export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: 2, dishes, weeks: [] })
+export type SavedData = { version: typeof LATEST_VERSION; dishes: Dish[]; weeks: WeekPlan[]; rules: Rule[] }
+
+export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: LATEST_VERSION, dishes, weeks: [], rules: [] })
 
 export type LoadResult =
   | { ok: true; data: SavedData; migrated: boolean } // migrated: 古い version から移した読み込み
@@ -52,6 +56,51 @@ function isWeeks(v: unknown): v is WeekPlan[] {
   )
 }
 
+function isCondition(v: unknown): boolean {
+  if (!isRecord(v)) return false
+  switch (v.field) {
+    case 'protein':
+      return (PROTEINS as readonly unknown[]).includes(v.value)
+    case 'genre':
+      return (GENRES as readonly unknown[]).includes(v.value)
+    case 'tag':
+      return typeof v.value === 'string' && isSingleTag(v.value)
+    default:
+      return false
+  }
+}
+
+function isRule(v: unknown): v is Rule {
+  return (
+    isRecord(v) &&
+    v.kind === 'weeklyQuota' &&
+    typeof v.id === 'string' &&
+    inRange(v.minPerWeek, COUNT_RANGE) &&
+    isCondition(v.condition) &&
+    (v.months === undefined || (isRecord(v.months) && inRange(v.months.from, MONTH_RANGE) && inRange(v.months.to, MONTH_RANGE)))
+  )
+}
+
+function isRules(v: unknown): v is Rule[] {
+  return Array.isArray(v) && v.every(isRule) && new Set(v.map((r) => r.id)).size === v.length
+}
+
+// 古い version を1段ずつ新しい形へ移す。添字は移す前の version - 1（0 が v1→v2）。各段は version 以外を1つ上の形にして返し、version は呼び出し側が進める
+export const MIGRATIONS: readonly ((old: Record<string, unknown>) => Record<string, unknown>)[] = [
+  (old) => ({ ...old, weeks: [] }), // v1→v2: 献立がない。空の履歴として引き継ぐ
+  (old) => ({ ...old, rules: [] }), // v2→v3: ルールがない。空として引き継ぐ
+]
+
+function validate(value: Record<string, unknown>, migrated: boolean): LoadResult {
+  if (!Array.isArray(value.dishes) || !value.dishes.every(isDish)) {
+    return { ok: false, error: '保存データの料理に壊れた項目があります' }
+  }
+  if (!isWeeks(value.weeks)) return { ok: false, error: '保存データの献立に壊れた項目があります' }
+  if (!isRules(value.rules)) return { ok: false, error: '保存データのルールに壊れた項目があります' }
+  const data: SavedData = { version: LATEST_VERSION, dishes: value.dishes, weeks: value.weeks, rules: value.rules }
+  return { ok: true, data, migrated }
+}
+
 export function parseSavedData(raw: string): LoadResult {
   let value: unknown
   try {
@@ -59,17 +108,11 @@ export function parseSavedData(raw: string): LoadResult {
   } catch {
     return { ok: false, error: '保存データがJSONとして読めません' }
   }
-  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) {
+  const stored = isRecord(value) ? value.version : undefined
+  if (!isRecord(value) || !Number.isInteger(stored) || (stored as number) < 1 || (stored as number) > LATEST_VERSION) {
     return { ok: false, error: '保存データのバージョンが想定と違います' }
   }
-  if (!Array.isArray(value.dishes) || !value.dishes.every(isDish)) {
-    return { ok: false, error: '保存データの料理に壊れた項目があります' }
-  }
-  // version 1 には献立がない。空の履歴として引き継ぐ
-  const migrated = value.version === 1
-  const weeks = migrated ? [] : value.weeks
-  if (!isWeeks(weeks)) {
-    return { ok: false, error: '保存データの献立に壊れた項目があります' }
-  }
-  return { ok: true, data: { ...emptySavedData(value.dishes), weeks }, migrated }
+  let current: Record<string, unknown> = value
+  for (let v = stored as number; v < LATEST_VERSION; v++) current = { ...MIGRATIONS[v - 1](current), version: v + 1 }
+  return validate(current, (stored as number) < LATEST_VERSION)
 }
