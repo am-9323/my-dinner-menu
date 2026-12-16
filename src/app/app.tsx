@@ -28,9 +28,12 @@ function Shell({ initial }: { initial: SavedData }) {
   const [tab, setTab] = useState<Tab>('献立')
   const [data, setData] = useState(initial)
   const [saveFailed, setSaveFailed] = useState(false)
-  const update = (next: SavedData) => {
+  // 保存できたかを返す。画面の状態は保存に失敗しても進める
+  const update = (next: SavedData): boolean => {
     setData(next)
-    setSaveFailed(!writeSavedData(next))
+    const saved = writeSavedData(next)
+    setSaveFailed(!saved)
+    return saved
   }
 
   // 別のタブで保存された内容を取り込む。読めたときだけ置き換える

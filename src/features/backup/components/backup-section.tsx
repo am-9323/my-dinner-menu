@@ -11,12 +11,24 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import type { SavedData } from '@/lib/saved-data'
-import { backupFileName, readBackup, serializeBackup, summarize } from '@/features/backup/utils/backup'
+import {
+  MAX_BACKUP_BYTES,
+  backupFileName,
+  readBackup,
+  serializeBackup,
+  summarize,
+} from '@/features/backup/utils/backup'
 
 type Props = {
   data: SavedData
-  onReplace: (data: SavedData) => void
+  onReplace: (data: SavedData) => boolean // 保存できたか
 }
+
+type Phase =
+  | { kind: 'idle' }
+  | { kind: 'confirm'; data: SavedData }
+  | { kind: 'error'; message: string }
+  | { kind: 'done'; message: string }
 
 function download(text: string, fileName: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -24,24 +36,23 @@ function download(text: string, fileName: string) {
   a.href = url
   a.download = fileName
   a.click()
-  // iOS の Safari が保存を始める前に解放しないよう、少し待つ
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  // 保存の確認を出している間に解放しないよう、長めに待つ（終わりを知る手段がない）
+  setTimeout(() => URL.revokeObjectURL(url), 40_000)
+}
+
+async function readFile(file: File): Promise<Phase> {
+  if (file.size > MAX_BACKUP_BYTES) {
+    return { kind: 'error', message: 'このファイルは大きすぎます。書き出したバックアップを選んでください' }
+  }
+  const result = readBackup(await file.text().catch(() => ''))
+  return result.ok
+    ? { kind: 'confirm', data: result.data }
+    : { kind: 'error', message: `このファイルは読み込めません（${result.error}）` }
 }
 
 export function BackupSection({ data, onReplace }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const [pending, setPending] = useState<SavedData | null>(null)
-  const [error, setError] = useState('')
-  const [status, setStatus] = useState('')
-
-  const pick = async (file: File | undefined) => {
-    setError('')
-    setStatus('')
-    if (!file) return
-    const result = readBackup(await file.text().catch(() => ''))
-    if (result.ok) setPending(result.data)
-    else setError(`このファイルは読み込めません（${result.error}）`)
-  }
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
 
   return (
     <section className="mt-8">
@@ -54,8 +65,7 @@ export function BackupSection({ data, onReplace }: Props) {
           className="h-11 flex-1"
           onClick={() => {
             download(serializeBackup(data), backupFileName(new Date()))
-            setError('')
-            setStatus('書き出しました')
+            setPhase({ kind: 'done', message: '書き出しを始めました。保存先を選んでください' })
           }}
         >
           書き出す
@@ -74,26 +84,29 @@ export function BackupSection({ data, onReplace }: Props) {
             const input = e.currentTarget
             const file = input.files?.[0]
             input.value = '' // 同じファイルをもう一度選べるようにする
-            void pick(file)
+            if (file) void readFile(file).then(setPhase)
           }}
         />
       </div>
-      {error && (
+      {phase.kind === 'error' && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          {error}
+          {phase.message}
         </p>
       )}
-      {status && (
+      {phase.kind === 'done' && (
         <p role="status" className="mt-2 text-sm">
-          {status}
+          {phase.message}
         </p>
       )}
-      <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
+      <AlertDialog open={phase.kind === 'confirm'} onOpenChange={(o) => {
+          // 「置き換える」のあとにも閉じる通知が来る。結果の表示を消さないよう、確認中のときだけ戻す
+          if (!o) setPhase((p) => (p.kind === 'confirm' ? { kind: 'idle' } : p))
+        }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>今のデータを、このファイルの内容で置き換えますか？</AlertDialogTitle>
             <AlertDialogDescription>
-              {pending && `ファイルの中身は ${summarize(pending)} です。`}今のデータは消えます。
+              {phase.kind === 'confirm' && `ファイルの中身は ${summarize(phase.data)} です。`}今のデータは消えます。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -102,10 +115,9 @@ export function BackupSection({ data, onReplace }: Props) {
               variant="destructive"
               className="h-11"
               onClick={() => {
-                if (!pending) return
-                onReplace(pending)
-                setPending(null)
-                setStatus('読み込みました')
+                if (phase.kind !== 'confirm') return
+                // 保存に失敗したときは、画面上部の「保存できませんでした」に任せる
+                setPhase(onReplace(phase.data) ? { kind: 'done', message: '読み込みました' } : { kind: 'idle' })
               }}
             >
               置き換える

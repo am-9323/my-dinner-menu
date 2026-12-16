@@ -5,7 +5,7 @@ import type { SavedData } from '@/lib/saved-data'
 import { IS_PREVIEW } from '@/app/preview-samples'
 import { PreviewTools } from '@/app/preview-tools'
 
-export function SettingsScreen({ data, onChange }: { data: SavedData; onChange: (next: SavedData) => void }) {
+export function SettingsScreen({ data, onChange }: { data: SavedData; onChange: (next: SavedData) => boolean }) {
   return (
     <>
       <h1 className="text-2xl font-bold">設定</h1>

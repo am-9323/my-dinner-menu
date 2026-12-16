@@ -91,28 +91,52 @@ export const MIGRATIONS: readonly ((old: Record<string, unknown>) => Record<stri
   (old) => ({ ...old, rules: [] }), // v2→v3: ルールがない。空として引き継ぐ
 ]
 
-function validate(value: Record<string, unknown>, migrated: boolean): LoadResult {
+// 知らない項目は持ち込まない。バックアップのファイルは外から来るので、検証した項目だけで組み直す
+const pickDish = ({ id, name, protein, genre, tags }: Dish): Dish => ({ id, name, protein, genre, tags: [...tags] })
+
+const pickSlot = (d: DaySlot): DaySlot => (d.kind === 'eatOut' ? { kind: 'eatOut' } : { kind: 'dish', dishId: d.dishId })
+
+const pickWeek = (w: WeekPlan): WeekPlan =>
+  w.status === 'confirmed'
+    ? { status: 'confirmed', weekStart: w.weekStart, days: w.days.map(pickSlot), confirmedAt: w.confirmedAt }
+    : { status: 'draft', weekStart: w.weekStart, days: w.days.map(pickSlot) }
+
+const pickRule = ({ kind, id, minPerWeek, condition, months }: Rule): Rule => ({
+  kind,
+  id,
+  minPerWeek,
+  condition: { field: condition.field, value: condition.value } as Rule['condition'],
+  months: months && { from: months.from, to: months.to },
+})
+
+function validate(value: Record<string, unknown>, migrated: boolean, label: string): LoadResult {
   if (!Array.isArray(value.dishes) || !value.dishes.every(isDish)) {
-    return { ok: false, error: '保存データの料理に壊れた項目があります' }
+    return { ok: false, error: `${label}の料理に壊れた項目があります` }
   }
-  if (!isWeeks(value.weeks)) return { ok: false, error: '保存データの献立に壊れた項目があります' }
-  if (!isRules(value.rules)) return { ok: false, error: '保存データのルールに壊れた項目があります' }
-  const data: SavedData = { version: LATEST_VERSION, dishes: value.dishes, weeks: value.weeks, rules: value.rules }
+  if (!isWeeks(value.weeks)) return { ok: false, error: `${label}の献立に壊れた項目があります` }
+  if (!isRules(value.rules)) return { ok: false, error: `${label}のルールに壊れた項目があります` }
+  const data: SavedData = {
+    version: LATEST_VERSION,
+    dishes: value.dishes.map(pickDish),
+    weeks: value.weeks.map(pickWeek),
+    rules: value.rules.map(pickRule),
+  }
   return { ok: true, data, migrated }
 }
 
-export function parseSavedData(raw: string): LoadResult {
+/** label はエラー文の主語。保存領域なら「保存データ」、バックアップなら「ファイル」 */
+export function parseSavedData(raw: string, label = '保存データ'): LoadResult {
   let value: unknown
   try {
     value = JSON.parse(raw)
   } catch {
-    return { ok: false, error: '保存データがJSONとして読めません' }
+    return { ok: false, error: `${label}がJSONとして読めません` }
   }
   const stored = isRecord(value) ? value.version : undefined
   if (!isRecord(value) || !Number.isInteger(stored) || (stored as number) < 1 || (stored as number) > LATEST_VERSION) {
-    return { ok: false, error: '保存データのバージョンが想定と違います' }
+    return { ok: false, error: `${label}のバージョンが想定と違います` }
   }
   let current: Record<string, unknown> = value
   for (let v = stored as number; v < LATEST_VERSION; v++) current = { ...MIGRATIONS[v - 1](current), version: v + 1 }
-  return validate(current, (stored as number) < LATEST_VERSION)
+  return validate(current, (stored as number) < LATEST_VERSION, label)
 }

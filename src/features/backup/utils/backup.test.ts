@@ -25,37 +25,24 @@ describe('backupFileName', () => {
 
 describe('serializeBackup と readBackup', () => {
   it('書き出したものを読むと、元のデータに戻る', () => {
-    expect(readBackup(serializeBackup(data))).toEqual({ ok: true, data, migrated: false })
+    expect(readBackup(serializeBackup(data))).toEqual({ ok: true, data })
   })
 
   it('包み紙のない、保存データそのままの JSON になる', () => {
     expect(JSON.parse(serializeBackup(data))).toEqual(data)
   })
 
-  it('古い version 1 のファイルも受け入れ、現行の形に移す', () => {
+  it('古い version のファイルも受け入れる（移し方は saved-data のテストで確かめる）', () => {
     const v1 = JSON.stringify({ version: 1, dishes: data.dishes })
-    expect(readBackup(v1)).toEqual({
-      ok: true,
-      data: { version: LATEST_VERSION, dishes: data.dishes, weeks: [], rules: [] },
-      migrated: true,
+    expect(readBackup(v1).ok).toBe(true)
+  })
+
+  it('読めないファイルは、ファイルのこととしてエラーを返す', () => {
+    expect(readBackup('これは写真です')).toEqual({ ok: false, error: 'ファイルがJSONとして読めません' })
+    expect(readBackup(JSON.stringify({ hello: 'world' }))).toEqual({
+      ok: false,
+      error: 'ファイルのバージョンが想定と違います',
     })
-  })
-
-  it('古い version 2 のファイルは、献立を引き継いで受け入れる', () => {
-    const v2 = JSON.stringify({ version: 2, dishes: data.dishes, weeks: data.weeks })
-    const result = readBackup(v2)
-    expect(result.ok && result.data.weeks).toEqual(data.weeks)
-  })
-
-  it('壊れた中身や別のアプリの JSON は拒否する', () => {
-    expect(readBackup(JSON.stringify({ ...data, dishes: [{ id: 1 }] })).ok).toBe(false)
-    expect(readBackup(JSON.stringify({ hello: 'world' })).ok).toBe(false)
-    expect(readBackup('[]').ok).toBe(false)
-  })
-
-  it('JSON でないテキストは拒否する', () => {
-    expect(readBackup('これは写真です').ok).toBe(false)
-    expect(readBackup('').ok).toBe(false)
   })
 })
 

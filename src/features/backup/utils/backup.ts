@@ -1,4 +1,4 @@
-import { type LoadResult, type SavedData, parseSavedData } from '@/lib/saved-data'
+import { type SavedData, parseSavedData } from '@/lib/saved-data'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -9,8 +9,16 @@ export const backupFileName = (now: Date) =>
 // 保存データそのものを読みやすく整形して書き出す。包み紙は付けない
 export const serializeBackup = (data: SavedData) => JSON.stringify(data, null, 2)
 
+// 写真などを誤って選んだときに、大きなファイルを丸ごと読まない
+export const MAX_BACKUP_BYTES = 5 * 1024 * 1024
+
+export type BackupRead = { ok: true; data: SavedData } | { ok: false; error: string }
+
 // 古い version のバックアップも、保存データと同じ規則で移して受け入れる
-export const readBackup = (text: string): LoadResult => parseSavedData(text)
+export function readBackup(text: string): BackupRead {
+  const result = parseSavedData(text, 'ファイル')
+  return result.ok ? { ok: true, data: result.data } : result
+}
 
 export const summarize = (data: SavedData) => {
   const confirmedWeeks = data.weeks.filter((w) => w.status === 'confirmed').length
