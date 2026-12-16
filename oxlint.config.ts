@@ -36,8 +36,6 @@ export default defineConfig({
     'import/no-relative-parent-imports': 'error',
   },
   overrides: [
-    // scripts は src の関数を使う側(境界の検査は src の中の話)
-    { files: ['scripts/**'], rules: { 'import/no-relative-parent-imports': 'off' } },
     { files: ['src/components/ui/**'], rules: { 'react/only-export-components': 'off' } },
     { files: ['src/**'], rules: sharedRestriction },
     // app は features と共有を組み合わせる側なので制限しない

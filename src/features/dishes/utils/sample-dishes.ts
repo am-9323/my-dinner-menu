@@ -1,6 +1,6 @@
-// 自動生成。手で編集しない。scripts/sample-dishes.csv を直し、`npm run samples` で作り直す
 import { type Dish, newDishId } from '@/types/dish'
 
+/** 本人が用意した見本の料理。初回起動で入り、設定から足すこともできる */
 export function sampleDishes(): Dish[] {
   return [
     { id: newDishId(), name: 'ミートソース', protein: 'meat', genre: 'western', tags: ['麺'] },
@@ -26,4 +26,10 @@ export function sampleDishes(): Dish[] {
     { id: newDishId(), name: 'お好み焼き', protein: 'meat', genre: 'japanese', tags: [] },
     { id: newDishId(), name: 'ナスの挟み焼き', protein: 'meat', genre: 'japanese', tags: [] },
   ]
+}
+
+/** 同じ名前の料理がまだない見本だけを、末尾に足した一覧 */
+export function addMissingSamples(dishes: Dish[]): Dish[] {
+  const names = new Set(dishes.map((d) => d.name))
+  return [...dishes, ...sampleDishes().filter((d) => !names.has(d.name))]
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { addMissingSamples } from '@/features/dishes/utils/add-samples'
+import { addMissingSamples } from '@/features/dishes/utils/sample-dishes'
 import type { Dish } from '@/types/dish'
 
 export function SampleSection({ dishes, onChange }: { dishes: Dish[]; onChange: (dishes: Dish[]) => boolean }) {

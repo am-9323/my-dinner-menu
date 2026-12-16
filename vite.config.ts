@@ -53,8 +53,8 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
-    // .claude/ 配下のスキル同梱テストを拾わないよう src と scripts に限定する
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+    // .claude/ 配下のスキル同梱テストを拾わないよう src に限定する
+    include: ['src/**/*.test.{ts,tsx}'],
     passWithNoTests: true,
   },
 })

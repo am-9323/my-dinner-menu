@@ -7,8 +7,7 @@
     "skipLibCheck": true,
 
     /* Bundler mode */
-    "module": "esnext",
-    "moduleResolution": "bundler",
+    "module": "nodenext",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -18,10 +17,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "paths": { "@/*": ["./src/*"] },
-    "allowJs": true,
-    "checkJs": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "oxlint.config.ts", "playwright.config.ts", "e2e", "scripts/convert-sample-dishes.test.ts"]
+  "include": ["vite.config.ts", "oxlint.config.ts", "playwright.config.ts", "e2e"]
 }
