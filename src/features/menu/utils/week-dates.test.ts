@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayLabel, nextWeekStart, thisWeekStart, todayString } from './week-dates'
+import { addDays, dayLabel, neighborDay, nextWeekStart, thisWeekStart, todayString } from './week-dates'
 
 describe('thisWeekStart', () => {
   it('週の途中ならその週の月曜を返す', () => {
@@ -64,5 +64,14 @@ describe('dayLabel', () => {
   it('月/日（曜日）で表す', () => {
     expect(dayLabel('2026-12-21')).toBe('12/21（月）')
     expect(dayLabel('2027-01-03')).toBe('1/3（日）')
+  })
+})
+
+describe('neighborDay', () => {
+  it('前後の日を返し、週の外は undefined', () => {
+    expect(neighborDay(0, 1)).toBe(1)
+    expect(neighborDay(3, -1)).toBe(2)
+    expect(neighborDay(0, -1)).toBeUndefined()
+    expect(neighborDay(6, 1)).toBeUndefined()
   })
 })

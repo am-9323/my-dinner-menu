@@ -8,6 +8,7 @@ import { proposeWeek, rerollDay, unmetRules } from '@/features/menu/utils/plan-w
 import {
   addDays,
   dayLabel,
+  neighborDay,
   nextWeekStart,
   thisWeekStart,
   todayString,
@@ -161,7 +162,8 @@ export function MenuScreen({ dishes, rules, weeks, onChange }: Props) {
         }}
         onSwapWithNeighbor={(offset) => {
           if (!editingDay) return
-          const to = (editingDay.index + offset) as DayIndex
+          const to = neighborDay(editingDay.index, offset)
+          if (to === undefined) return
           dispatch({ type: 'swapDays', weekStart, from: editingDay.index, to })
           // 入れ替えた料理を追って、開いている日も隣に移す
           setSelected({ weekStart, index: to })

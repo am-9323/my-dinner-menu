@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { slotName } from '@/features/menu/utils/plan-week'
-import { addDays, dayLabel } from '@/features/menu/utils/week-dates'
+import { addDays, dayLabel, neighborDay } from '@/features/menu/utils/week-dates'
 import type { Dish } from '@/types/dish'
 import type { DayIndex, DaySlot } from '@/types/week'
 
@@ -59,7 +59,7 @@ function DayDrawerContent({ shown, weekStart, dishes, onReroll, onSwapWithNeighb
         <Button
           variant="outline"
           className="h-11 flex-1"
-          disabled={shown.index === 0}
+          disabled={neighborDay(shown.index, -1) === undefined}
           onClick={() => onSwapWithNeighbor(-1)}
         >
           <ArrowUp />
@@ -68,7 +68,7 @@ function DayDrawerContent({ shown, weekStart, dishes, onReroll, onSwapWithNeighb
         <Button
           variant="outline"
           className="h-11 flex-1"
-          disabled={shown.index === 6}
+          disabled={neighborDay(shown.index, 1) === undefined}
           onClick={() => onSwapWithNeighbor(1)}
         >
           <ArrowDown />
