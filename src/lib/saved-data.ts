@@ -3,11 +3,11 @@ import { isSingleTag } from '@/lib/tags'
 import type { Rule } from '@/types/rule'
 import type { DaySlot, WeekPlan } from '@/types/week'
 
-const LATEST_VERSION = 3
+export const LATEST_VERSION = 3 as const
 
-export type SavedData = { version: 3; dishes: Dish[]; weeks: WeekPlan[]; rules: Rule[] }
+export type SavedData = { version: typeof LATEST_VERSION; dishes: Dish[]; weeks: WeekPlan[]; rules: Rule[] }
 
-export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: 3, dishes, weeks: [], rules: [] })
+export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: LATEST_VERSION, dishes, weeks: [], rules: [] })
 
 export type LoadResult =
   | { ok: true; data: SavedData; migrated: boolean } // migrated: 古い version から移した読み込み
@@ -89,19 +89,20 @@ function isRules(v: unknown): v is Rule[] {
   return Array.isArray(v) && v.every(isRule) && new Set(v.map((r) => r.id)).size === v.length
 }
 
-// 古い version を1段ずつ新しい形へ移す。各段は1つ上の version の形にして返す
-const MIGRATIONS: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
-  1: (old) => ({ ...old, version: 2, weeks: [] }), // 献立がない。空の履歴として引き継ぐ
-  2: (old) => ({ ...old, version: 3, rules: [] }), // ルールがない。空として引き継ぐ
-}
+// 古い version を1段ずつ新しい形へ移す。添字は移す前の version - 1（0 が v1→v2）。各段は version 以外を1つ上の形にして返し、version は呼び出し側が進める
+export const MIGRATIONS: readonly ((old: Record<string, unknown>) => Record<string, unknown>)[] = [
+  (old) => ({ ...old, weeks: [] }), // v1→v2: 献立がない。空の履歴として引き継ぐ
+  (old) => ({ ...old, rules: [] }), // v2→v3: ルールがない。空として引き継ぐ
+]
 
-function validate(value: Record<string, unknown>): LoadResult | SavedData {
+function validate(value: Record<string, unknown>, migrated: boolean): LoadResult {
   if (!Array.isArray(value.dishes) || !value.dishes.every(isDish)) {
     return { ok: false, error: '保存データの料理に壊れた項目があります' }
   }
   if (!isWeeks(value.weeks)) return { ok: false, error: '保存データの献立に壊れた項目があります' }
   if (!isRules(value.rules)) return { ok: false, error: '保存データのルールに壊れた項目があります' }
-  return { version: 3, dishes: value.dishes, weeks: value.weeks, rules: value.rules }
+  const data: SavedData = { version: LATEST_VERSION, dishes: value.dishes, weeks: value.weeks, rules: value.rules }
+  return { ok: true, data, migrated }
 }
 
 export function parseSavedData(raw: string): LoadResult {
@@ -112,12 +113,10 @@ export function parseSavedData(raw: string): LoadResult {
     return { ok: false, error: '保存データがJSONとして読めません' }
   }
   const stored = isRecord(value) ? value.version : undefined
-  if (!isRecord(value) || typeof stored !== 'number' || !(stored in MIGRATIONS || stored === LATEST_VERSION)) {
+  if (!isRecord(value) || !Number.isInteger(stored) || (stored as number) < 1 || (stored as number) > LATEST_VERSION) {
     return { ok: false, error: '保存データのバージョンが想定と違います' }
   }
   let current: Record<string, unknown> = value
-  for (let v = stored; v < LATEST_VERSION; v++) current = MIGRATIONS[v](current)
-  const result = validate(current)
-  if ('ok' in result) return result
-  return { ok: true, data: result, migrated: stored < LATEST_VERSION }
+  for (let v = stored as number; v < LATEST_VERSION; v++) current = { ...MIGRATIONS[v - 1](current), version: v + 1 }
+  return validate(current, (stored as number) < LATEST_VERSION)
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptySavedData, parseSavedData } from './saved-data'
+import { LATEST_VERSION, MIGRATIONS, emptySavedData, parseSavedData } from './saved-data'
 
 const dishes = [
     { id: 'a', name: '生姜焼き', protein: 'meat', genre: 'japanese', tags: ['定番'] },
@@ -12,12 +12,18 @@ const rules = [
   { kind: 'weeklyQuota', id: 'r1', minPerWeek: 1, condition: { field: 'protein', value: 'fish' } },
   { kind: 'weeklyQuota', id: 'r2', minPerWeek: 2, condition: { field: 'tag', value: '鍋' }, months: { from: 11, to: 2 } },
 ]
-const valid = { version: 3, dishes, weeks: [draft, confirmed], rules }
+const valid = { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules }
 const parse = (v: unknown) => parseSavedData(JSON.stringify(v))
+
+describe('MIGRATIONS', () => {
+  it('現行の version まで1段ずつ、抜けなく移せる', () => {
+    expect(LATEST_VERSION).toBe(MIGRATIONS.length + 1)
+  })
+})
 
 describe('emptySavedData', () => {
   it('現行の version で献立が空のデータを作る', () => {
-    expect(emptySavedData([])).toEqual({ version: 3, dishes: [], weeks: [], rules: [] })
+    expect(emptySavedData([])).toEqual({ version: LATEST_VERSION, dishes: [], weeks: [], rules: [] })
   })
 })
 
@@ -27,13 +33,13 @@ describe('parseSavedData', () => {
   })
 
   it('料理と献立が0件でも受け入れる', () => {
-    expect(parse({ version: 3, dishes: [], weeks: [], rules: [] }).ok).toBe(true)
+    expect(parse({ version: LATEST_VERSION, dishes: [], weeks: [], rules: [] }).ok).toBe(true)
   })
 
   it('version 1 の保存データは、献立とルールを空にして version 3 に移す', () => {
     expect(parse({ version: 1, dishes })).toEqual({
       ok: true,
-      data: { version: 3, dishes, weeks: [], rules: [] },
+      data: { version: LATEST_VERSION, dishes, weeks: [], rules: [] },
       migrated: true,
     })
   })
@@ -41,7 +47,7 @@ describe('parseSavedData', () => {
   it('version 2 の保存データは、献立を引き継いでルールを空にして version 3 に移す', () => {
     expect(parse({ version: 2, dishes, weeks: [draft, confirmed] })).toEqual({
       ok: true,
-      data: { version: 3, dishes, weeks: [draft, confirmed], rules: [] },
+      data: { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules: [] },
       migrated: true,
     })
   })
@@ -79,10 +85,10 @@ describe('parseSavedData', () => {
   })
 
   describe('献立', () => {
-    const withWeeks = (weeks: unknown) => parse({ version: 3, dishes, weeks, rules: [] })
+    const withWeeks = (weeks: unknown) => parse({ version: LATEST_VERSION, dishes, weeks, rules: [] })
 
     it('weeks がない version 3 を拒否する', () => {
-      expect(parse({ version: 3, dishes, rules: [] }).ok).toBe(false)
+      expect(parse({ version: LATEST_VERSION, dishes, rules: [] }).ok).toBe(false)
     })
 
     it('未知の status を拒否する', () => {
