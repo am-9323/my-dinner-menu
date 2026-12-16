@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Dish, DishId } from '@/types/dish'
-import { describeCondition, isRuleActive, matchesCondition, type Rule } from '@/types/rule'
+import { describeCondition, describeRule, isRuleActive, matchesCondition, type Rule } from '@/types/rule'
 
 const base: Rule = { kind: 'weeklyQuota', id: 'r', minPerWeek: 1, condition: { field: 'tag', value: '鍋' } }
 
@@ -28,5 +28,13 @@ describe('rule', () => {
     expect([2, 3, 5, 6].map((m) => isRuleActive(spring, m))).toEqual([false, true, true, false])
     const oneMonth = { ...base, months: { from: 4, to: 4 } }
     expect([3, 4, 5].map((m) => isRuleActive(oneMonth, m))).toEqual([false, true, false])
+  })
+
+  it('ルールを1行で説明する', () => {
+    expect(describeRule({ ...base, condition: { field: 'protein', value: 'fish' } })).toBe('魚を毎週1回以上')
+    expect(describeRule({ ...base, months: { from: 11, to: 2 } })).toBe('タグ「鍋」を毎週1回以上（11〜2月）')
+    expect(describeRule({ ...base, minPerWeek: 3, condition: { field: 'genre', value: 'western' } })).toBe(
+      '「洋」のジャンルを毎週3回以上',
+    )
   })
 })

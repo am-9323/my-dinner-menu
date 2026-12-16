@@ -8,12 +8,16 @@ const dishes = [
 const days = Array.from({ length: 7 }, (_, i) => (i === 6 ? { kind: 'eatOut' } : { kind: 'dish', dishId: 'a' }))
 const draft = { status: 'draft', weekStart: '2026-12-21', days }
 const confirmed = { status: 'confirmed', weekStart: '2026-12-14', days, confirmedAt: '2026-12-13T10:00:00.000Z' }
-const valid = { version: 2, dishes, weeks: [draft, confirmed] }
+const rules = [
+  { kind: 'weeklyQuota', id: 'r1', minPerWeek: 1, condition: { field: 'protein', value: 'fish' } },
+  { kind: 'weeklyQuota', id: 'r2', minPerWeek: 2, condition: { field: 'tag', value: '鍋' }, months: { from: 11, to: 2 } },
+]
+const valid = { version: 3, dishes, weeks: [draft, confirmed], rules }
 const parse = (v: unknown) => parseSavedData(JSON.stringify(v))
 
 describe('emptySavedData', () => {
   it('現行の version で献立が空のデータを作る', () => {
-    expect(emptySavedData([])).toEqual({ version: 2, dishes: [], weeks: [] })
+    expect(emptySavedData([])).toEqual({ version: 3, dishes: [], weeks: [], rules: [] })
   })
 })
 
@@ -23,15 +27,28 @@ describe('parseSavedData', () => {
   })
 
   it('料理と献立が0件でも受け入れる', () => {
-    expect(parse({ version: 2, dishes: [], weeks: [] }).ok).toBe(true)
+    expect(parse({ version: 3, dishes: [], weeks: [], rules: [] }).ok).toBe(true)
   })
 
-  it('version 1 の保存データは、献立を空にして version 2 に移す', () => {
+  it('version 1 の保存データは、献立とルールを空にして version 3 に移す', () => {
     expect(parse({ version: 1, dishes })).toEqual({
       ok: true,
-      data: { version: 2, dishes, weeks: [] },
+      data: { version: 3, dishes, weeks: [], rules: [] },
       migrated: true,
     })
+  })
+
+  it('version 2 の保存データは、献立を引き継いでルールを空にして version 3 に移す', () => {
+    expect(parse({ version: 2, dishes, weeks: [draft, confirmed] })).toEqual({
+      ok: true,
+      data: { version: 3, dishes, weeks: [draft, confirmed], rules: [] },
+      migrated: true,
+    })
+  })
+
+  it('version 2 でも献立が壊れていれば拒否する', () => {
+    expect(parse({ version: 2, dishes, weeks: [{ ...draft, status: 'done' }] }).ok).toBe(false)
+    expect(parse({ version: 2, dishes }).ok).toBe(false)
   })
 
   it('version 1 でも料理が壊れていれば拒否する', () => {
@@ -43,7 +60,7 @@ describe('parseSavedData', () => {
   })
 
   it('version が違うデータを拒否する', () => {
-    expect(parse({ ...valid, version: 3 }).ok).toBe(false)
+    expect(parse({ ...valid, version: 4 }).ok).toBe(false)
   })
 
   it('料理名がない料理を拒否する', () => {
@@ -62,10 +79,10 @@ describe('parseSavedData', () => {
   })
 
   describe('献立', () => {
-    const withWeeks = (weeks: unknown) => parse({ version: 2, dishes, weeks })
+    const withWeeks = (weeks: unknown) => parse({ version: 3, dishes, weeks, rules: [] })
 
-    it('weeks がない version 2 を拒否する', () => {
-      expect(parse({ version: 2, dishes }).ok).toBe(false)
+    it('weeks がない version 3 を拒否する', () => {
+      expect(parse({ version: 3, dishes, rules: [] }).ok).toBe(false)
     })
 
     it('未知の status を拒否する', () => {
@@ -94,6 +111,53 @@ describe('parseSavedData', () => {
 
     it('同じ weekStart の週が2つあるデータを拒否する', () => {
       expect(withWeeks([draft, { ...confirmed, weekStart: draft.weekStart }]).ok).toBe(false)
+    })
+  })
+
+  describe('ルール', () => {
+    const withRules = (r: unknown) => parse({ ...valid, rules: r })
+    const rule = rules[1]
+
+    it('rules がない version 3 を拒否する', () => {
+      const { rules: _, ...noRules } = valid
+      expect(parse(noRules).ok).toBe(false)
+    })
+
+    it('未知の kind を拒否する', () => {
+      expect(withRules([{ ...rule, kind: 'maxPerWeek' }]).ok).toBe(false)
+    })
+
+    it('回数が1〜7の整数でないものを拒否する', () => {
+      for (const minPerWeek of [0, 8, 1.5, '1']) expect(withRules([{ ...rule, minPerWeek }]).ok).toBe(false)
+      for (const minPerWeek of [1, 7]) expect(withRules([{ ...rule, minPerWeek }]).ok).toBe(true)
+    })
+
+    it('壊れた条件を拒否する', () => {
+      for (const condition of [
+        { field: 'protein', value: 'egg' },
+        { field: 'genre', value: 'thai' },
+        { field: 'tag', value: '' },
+        { field: 'tag', value: ' ' },
+        { field: 'tag', value: 1 },
+        { field: 'name', value: 'x' },
+      ]) {
+        expect(withRules([{ ...rule, condition }]).ok).toBe(false)
+      }
+    })
+
+    it('範囲外・整数でない月を拒否する', () => {
+      for (const months of [{ from: 0, to: 2 }, { from: 11, to: 13 }, { from: 1.5, to: 2 }, { from: 11 }, 'x']) {
+        expect(withRules([{ ...rule, months }]).ok).toBe(false)
+      }
+    })
+
+    it('期間なし（通年）を受け入れる', () => {
+      const { months: _, ...allYear } = rule
+      expect(withRules([allYear]).ok).toBe(true)
+    })
+
+    it('同じ id のルールが2つあるデータを拒否する', () => {
+      expect(withRules([rules[0], { ...rules[1], id: 'r1' }]).ok).toBe(false)
     })
   })
 })

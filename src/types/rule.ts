@@ -43,3 +43,14 @@ export function isRuleActive(rule: Rule, month: number): boolean {
   const { from, to } = rule.months
   return from <= to ? month >= from && month <= to : month >= from || month <= to
 }
+
+/** 一覧に出す1行。例:「魚を毎週1回以上」「タグ「鍋」を毎週1回以上（11〜2月）」 */
+export function describeRule(rule: Rule): string {
+  const period = rule.months ? `（${rule.months.from}〜${rule.months.to}月）` : ''
+  return `${describeCondition(rule.condition)}を毎週${rule.minPerWeek}回以上${period}`
+}
+
+export function newRuleId(): string {
+  // randomUUID は HTTPS でない配信や iOS 15.4 未満では未定義
+  return crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
