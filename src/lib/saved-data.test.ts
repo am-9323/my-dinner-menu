@@ -171,3 +171,25 @@ describe('parseSavedData', () => {
     })
   })
 })
+
+describe('知らない項目', () => {
+  it('検証した項目だけで組み直し、知らない項目は捨てる', () => {
+    const raw = JSON.stringify({
+      version: 3,
+      junk: 'x',
+      dishes: [{ id: 'a', name: '生姜焼き', protein: 'meat', tags: [], junk: 'x' }],
+      weeks: [
+        { status: 'draft', weekStart: '2026-12-21', junk: 'x', days: Array.from({ length: 7 }, () => ({ kind: 'eatOut', junk: 'x' })) },
+      ],
+      rules: [
+        { kind: 'weeklyQuota', id: 'r', minPerWeek: 1, junk: 'x', condition: { field: 'tag', value: '鍋', junk: 'x' }, months: { from: 11, to: 2, junk: 'x' } },
+      ],
+    })
+    const result = parseSavedData(raw)
+    expect(result.ok && JSON.stringify(result.data)).not.toContain('junk')
+  })
+
+  it('エラー文の主語を変えられる', () => {
+    expect(parseSavedData('{broken', 'ファイル')).toEqual({ ok: false, error: 'ファイルがJSONとして読めません' })
+  })
+})
