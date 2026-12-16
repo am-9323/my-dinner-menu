@@ -1,4 +1,5 @@
 import { RulesScreen } from '@/features/rules/components/rules-screen'
+import { BackupSection } from '@/features/backup/components/backup-section'
 import { uniqueTags } from '@/features/dishes/utils/unique-tags'
 import type { SavedData } from '@/lib/saved-data'
 import { IS_PREVIEW } from '@/app/preview-samples'
@@ -15,6 +16,7 @@ export function SettingsScreen({ data, onChange }: { data: SavedData; onChange: 
           onChange={(rules) => onChange({ ...data, rules })}
         />
       </div>
+      <BackupSection data={data} onReplace={onChange} />
       {IS_PREVIEW && <PreviewTools dishes={data.dishes} onChange={(dishes) => onChange({ ...data, dishes })} />}
     </>
   )
