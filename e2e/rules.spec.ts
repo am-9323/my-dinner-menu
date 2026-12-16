@@ -127,3 +127,21 @@ test('タグを2つ以上入れると保存できず、1つだけ入力するよ
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), STORAGE_KEY)
   expect(saved.rules).toEqual([])
 })
+
+test('古い版の別タブが version 2 で保存しても、いま開いている画面のルールは消えない', async ({ page, context }) => {
+  await open(page, WINTER)
+  await page.getByRole('button', { name: '追加' }).click()
+  await page.getByRole('radio', { name: '魚' }).click()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('魚を毎週1回以上')).toBeVisible()
+
+  const other = await context.newPage()
+  await other.goto('./')
+  await other.evaluate(
+    ([k, v]) => localStorage.setItem(k, v),
+    [STORAGE_KEY, JSON.stringify({ version: 2, dishes, weeks: [] })],
+  )
+
+  await page.waitForTimeout(300) // storage イベントを取り込む（または見送る）時間
+  await expect(page.getByText('魚を毎週1回以上')).toBeVisible()
+})
