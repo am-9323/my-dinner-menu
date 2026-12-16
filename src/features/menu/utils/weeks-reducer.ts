@@ -3,6 +3,7 @@ import type { DayIndex, DaySlot, WeekPlan } from '@/types/week'
 export type WeekAction =
   | { type: 'draft'; weekStart: string; days: DaySlot[] }
   | { type: 'setDay'; weekStart: string; index: DayIndex; slot: DaySlot }
+  | { type: 'swapDays'; weekStart: string; from: DayIndex; to: DayIndex }
   | { type: 'confirm'; weekStart: string; confirmedAt: string }
   | { type: 'reopen'; weekStart: string }
 
@@ -25,6 +26,14 @@ export function weeksReducer(weeks: WeekPlan[], action: WeekAction): WeekPlan[] 
       return edit(weeks, action.weekStart, (w) =>
         w.status === 'draft' ? { ...w, days: w.days.map((d, i) => (i === action.index ? action.slot : d)) } : w,
       )
+    case 'swapDays':
+      return edit(weeks, action.weekStart, (w) => {
+        if (w.status !== 'draft' || action.from === action.to) return w
+        const days = w.days.slice()
+        days[action.from] = w.days[action.to]
+        days[action.to] = w.days[action.from]
+        return { ...w, days }
+      })
     case 'confirm':
       return edit(weeks, action.weekStart, (w) =>
         w.status === 'draft'
