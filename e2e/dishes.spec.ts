@@ -24,9 +24,10 @@ async function addDish(page: import('@playwright/test').Page, name: string) {
   await page.getByRole('button', { name: '保存' }).click()
 }
 
-test('初回は用意したサンプルの料理が22品並ぶ', async ({ page }) => {
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(22)
+test('初回は用意したサンプルの料理が26品並ぶ', async ({ page }) => {
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(26)
   await expect(page.getByRole('button', { name: /ミートソース/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /パンガシウス/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /ナスの挟み焼き/ })).toBeVisible()
 })
 
@@ -47,12 +48,12 @@ test('設定の「見本の料理を足す」は、同じ名前がない見本�
   await page.getByRole('button', { name: '設定', exact: true }).click()
   const add = page.getByRole('button', { name: '見本の料理を足す' })
   await add.click()
-  await expect(page.getByRole('status').filter({ hasText: '21品を足しました' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '25品を足しました' })).toBeVisible()
   await add.click()
   await expect(page.getByRole('status').filter({ hasText: '足す見本はありません' })).toBeVisible()
   await page.reload()
   await openDishes(page)
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(22)
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(26)
   await expect(page.getByRole('button', { name: /カレー/ })).toContainText('魚')
 })
 
