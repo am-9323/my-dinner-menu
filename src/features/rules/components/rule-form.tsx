@@ -42,6 +42,7 @@ const selectClass =
 const toggleItemClass = 'h-11 flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'
 
 function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
+  const [id] = useState(newRuleId) // 開いたときに決める。連打しても同じ id なので reducer が2件目を捨てる
   const [minPerWeek, setMinPerWeek] = useState(1)
   const [field, setField] = useState<Field>('protein')
   const [protein, setProtein] = useState<Protein | ''>('')
@@ -67,7 +68,7 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
     }
     onSave({
       kind: 'weeklyQuota',
-      id: newRuleId(),
+      id,
       minPerWeek,
       condition,
       ...(limited ? { months: { from, to } } : {}),

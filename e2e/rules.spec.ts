@@ -91,3 +91,13 @@ test('タグが空のままでは保存できず、理由が出る', async ({ pa
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), STORAGE_KEY)
   expect(saved.rules).toEqual([])
 })
+
+test('保存を素早く2回押しても、ルールは1つだけ保存される', async ({ page }) => {
+  await open(page, WINTER)
+  await page.getByRole('button', { name: '追加' }).click()
+  await page.getByRole('radio', { name: '魚' }).click()
+  await page.getByRole('button', { name: '保存' }).dblclick()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), STORAGE_KEY)
+  expect(saved.rules).toHaveLength(1)
+})
