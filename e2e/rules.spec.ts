@@ -56,11 +56,11 @@ test('冬の週に「鍋を毎週1回・11〜2月」のルールを足すと、�
   await expect(page.getByText('タグ「鍋」を毎週1回以上（11〜2月）')).toBeVisible()
 })
 
-test('夏の週では、冬のルールは使われず、守れなかったとも出ない', async ({ page }) => {
+test('夏の週（6/22〜）の提案では、冬のルールは対象外で、守れなかったとも出ない', async ({ page }) => {
   await open(page, SUMMER)
   await addNabeRule(page)
   await proposeNextWeek(page)
-  await expect(page.getByText('12/21')).toHaveCount(0)
+  await expect(page.getByText('6/22（月）〜6/28（日）')).toBeVisible()
   await expect(page.getByText('守れなかったルール')).toHaveCount(0)
 })
 
