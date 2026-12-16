@@ -281,7 +281,8 @@ describe('propose: 探索の質', () => {
     }
     expect(checked).toBeGreaterThan(200)
     expect(reused).toBe(0)
-  })
+    // propose を600回呼ぶので手元でも約4秒かかり、既定の5秒では CI で時間切れになる
+  }, 20_000)
 })
 
 describe('propose: 性能', () => {
