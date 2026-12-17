@@ -35,7 +35,7 @@ async function addNabeRule(page: Page) {
   await page.getByLabel('開始の月').selectOption('11')
   await page.getByLabel('終了の月').selectOption('2')
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByText('タグ「鍋」を毎週1回以上（11〜2月）')).toBeVisible()
+  await expect(page.getByText('タグ「鍋」を毎週1回（11〜2月）', { exact: true })).toBeVisible()
 }
 
 async function proposeNextWeek(page: Page) {
@@ -53,7 +53,7 @@ test('冬の週に「鍋を毎週1回・11〜2月」のルールを足すと、�
 
   await page.reload()
   await page.getByRole('button', { name: '設定' }).click()
-  await expect(page.getByText('タグ「鍋」を毎週1回以上（11〜2月）')).toBeVisible()
+  await expect(page.getByText('タグ「鍋」を毎週1回（11〜2月）', { exact: true })).toBeVisible()
 })
 
 test('夏の週（6/22〜）の提案では、冬のルールは対象外で、守れなかったとも出ない', async ({ page }) => {
@@ -69,11 +69,11 @@ test('ルールを足して削除すると、再読み込みしても戻らな�
   await page.getByRole('button', { name: '追加' }).click()
   await page.getByRole('radio', { name: '魚' }).click()
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByText('魚を毎週1回以上')).toBeVisible()
+  await expect(page.getByText('魚を毎週1回', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: '「魚を毎週1回以上」を削除' }).click()
+  await page.getByRole('button', { name: '「魚を毎週1回」を削除' }).click()
   await page.getByRole('button', { name: '削除する' }).click()
-  await expect(page.getByText('魚を毎週1回以上')).toHaveCount(0)
+  await expect(page.getByText('魚を毎週1回', { exact: true })).toHaveCount(0)
   await expect(page.getByText('ルールがまだありません')).toBeVisible()
 
   await page.reload()
@@ -112,7 +112,7 @@ test('タグの末尾の区切りは取り除いて保存し、料理のタグ�
   await openTagForm(page)
   await page.getByLabel('タグ', { exact: true }).fill('鍋、')
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByText('タグ「鍋」を毎週1回以上')).toBeVisible()
+  await expect(page.getByText('タグ「鍋」を毎週1回', { exact: true })).toBeVisible()
   await proposeNextWeek(page)
   await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: NABE })).toHaveCount(1)
 })
@@ -133,7 +133,7 @@ test('古い版の別タブが version 2 で保存しても、いま開いてい
   await page.getByRole('button', { name: '追加' }).click()
   await page.getByRole('radio', { name: '魚' }).click()
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByText('魚を毎週1回以上')).toBeVisible()
+  await expect(page.getByText('魚を毎週1回', { exact: true })).toBeVisible()
 
   const other = await context.newPage()
   await other.goto('./')
@@ -143,5 +143,5 @@ test('古い版の別タブが version 2 で保存しても、いま開いてい
   )
 
   await page.waitForTimeout(300) // storage イベントを取り込む（または見送る）時間
-  await expect(page.getByText('魚を毎週1回以上')).toBeVisible()
+  await expect(page.getByText('魚を毎週1回', { exact: true })).toBeVisible()
 })
