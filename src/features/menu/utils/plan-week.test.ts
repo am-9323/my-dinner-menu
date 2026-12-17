@@ -43,6 +43,12 @@ describe('lastWeekDishes', () => {
     expect(lastWeekDishes(weeks, WEEK)).toEqual(ids)
   })
 
+  it('対象の週と日が重なる週（月曜始まりだったころの週）は使わない', () => {
+    const weeks = [week('2026-12-12', ids), week('2026-12-21', ids.map((i) => i + '0'))]
+    expect(lastWeekDishes(weeks, '2026-12-26')).toEqual(ids)
+    expect(lastWeekDishes(weeks, '2026-12-19')).toEqual(ids)
+  })
+
   it('下書きの週は使わない', () => {
     expect(lastWeekDishes([week('2026-12-14', ids, 'draft')], WEEK)).toEqual([])
   })
