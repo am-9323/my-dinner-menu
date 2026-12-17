@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 // アプリは配信パス(vite の base)ごとに保存キーを分ける
 const STORAGE_KEY = 'my-dinner-menu:/my-dinner-menu/'
 
-// 水曜。対象の週は 12/21（月）〜12/27（日）になる
+// 水曜。週は土曜始まりなので、来週は 12/19（土）〜12/25（金）になる
 const TODAY = '2026-12-16T10:00:00'
 const PROTEINS = ['meat', 'fish', 'other']
 
@@ -37,11 +37,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('提案すると翌週の7日分が並ぶ', async ({ page }) => {
-  await expect(page.getByText('12/21（月）〜12/27（日）')).toBeVisible()
+  await expect(page.getByText('12/19（土）〜12/25（金）')).toBeVisible()
   await page.getByRole('button', { name: '提案する' }).click()
   await expect(rows(page)).toHaveCount(7)
-  await expect(rows(page).first()).toContainText('12/21（月）')
-  await expect(rows(page).last()).toContainText('12/27（日）')
+  await expect(rows(page).first()).toContainText('12/19（土）')
+  await expect(rows(page).last()).toContainText('12/25（金）')
   expect(new Set(await names(page)).size).toBe(7)
 })
 
@@ -95,7 +95,7 @@ test('下書きの日をほかの日にドラッグすると、2日の料理が�
   expect(await names(page)).toEqual(swapped)
 })
 
-test('日の詳細の「次の日と入れ替え」で月曜と火曜が入れ替わる', async ({ page }) => {
+test('日の詳細の「次の日と入れ替え」で土曜と日曜が入れ替わる', async ({ page }) => {
   await page.getByRole('button', { name: '提案する' }).click()
   const before = await names(page)
   await rows(page).nth(0).click()
@@ -142,11 +142,11 @@ test('今週と来週を切り替えられ、どちらでも提案できる', as
   const next = await names(page)
 
   await weekToggle(page, '今週').click()
-  await expect(page.getByText('12/14（月）〜12/20（日）')).toBeVisible()
+  await expect(page.getByText('12/12（土）〜12/18（金）')).toBeVisible()
   await expect(page.getByRole('button', { name: '提案する' })).toBeVisible()
   await page.getByRole('button', { name: '提案する' }).click()
   await expect(rows(page)).toHaveCount(7)
-  await expect(rows(page).nth(2)).toContainText('今日')
+  await expect(rows(page).nth(4)).toContainText('今日')
   await expect(page.getByText('今日')).toHaveCount(1)
 
   await weekToggle(page, '来週').click()
@@ -165,39 +165,39 @@ test('翌週に提案すると、確定した先週の料理が避けられる',
   await page.reload()
   await expect(weekToggle(page, '今週')).toHaveAttribute('aria-checked', 'true')
   await weekToggle(page, '来週').click()
-  await expect(page.getByText('12/28（月）〜1/3（日）')).toBeVisible()
+  await expect(page.getByText('12/26（土）〜1/1（金）')).toBeVisible()
   await page.getByRole('button', { name: '提案する' }).click()
   const nextWeek = await names(page)
   expect(nextWeek).toHaveLength(7)
   expect(nextWeek.filter((n) => lastWeek.includes(n))).toEqual([])
 })
 
-test('日曜に確定した週は、月曜に開くと今週として今日の印つきで見られる', async ({ page }) => {
-  await page.clock.setFixedTime('2026-12-20T20:00:00') // 日曜
+test('金曜に確定した週は、土曜に開くと今週として今日の印つきで見られる', async ({ page }) => {
+  await page.clock.setFixedTime('2026-12-18T20:00:00') // 金曜
   await page.reload()
   await expect(weekToggle(page, '来週')).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('button', { name: '提案する' }).click()
   const planned = await names(page)
   await page.getByRole('button', { name: '確定', exact: true }).click()
 
-  await page.clock.setFixedTime('2026-12-21T07:00:00') // 月曜
+  await page.clock.setFixedTime('2026-12-19T07:00:00') // 土曜
   await page.reload()
   await expect(weekToggle(page, '今週')).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByText('12/21（月）〜12/27（日）')).toBeVisible()
+  await expect(page.getByText('12/19（土）〜12/25（金）')).toBeVisible()
   await expect(page.getByText('確定済み')).toBeVisible()
   expect(await names(page)).toEqual(planned)
   await expect(rows(page).first()).toContainText('今日')
   await expect(page.getByText('今日')).toHaveCount(1)
 })
 
-test('開いたまま日曜から月曜になっても、画面に戻ると今週に切り替わる', async ({ page }) => {
-  await page.clock.setFixedTime('2026-12-20T23:00:00')
+test('開いたまま金曜から土曜になっても、画面に戻ると今週に切り替わる', async ({ page }) => {
+  await page.clock.setFixedTime('2026-12-18T23:00:00')
   await page.reload()
   await page.getByRole('button', { name: '提案する' }).click()
   await page.getByRole('button', { name: '確定', exact: true }).click()
   await expect(page.getByText('今日')).toHaveCount(0)
 
-  await page.clock.setFixedTime('2026-12-21T07:00:00')
+  await page.clock.setFixedTime('2026-12-19T07:00:00')
   await page.locator('html').dispatchEvent('visibilitychange')
   await expect(weekToggle(page, '今週')).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByText('確定済み')).toBeVisible()

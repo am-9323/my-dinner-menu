@@ -14,10 +14,13 @@ function format(ms: number): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 }
 
-/** 今の週の月曜（YYYY-MM-DD）。端末の日付で数える。日曜は前の月曜から始まった週に入る */
+/** 週の初日の曜日（Date#getDay: 0=日 … 6=土）。本人の要望で土曜に始まり金曜に終わる */
+const WEEK_START_DAY = 6
+
+/** 今の週の初日（YYYY-MM-DD）。端末の日付で数える */
 export function thisWeekStart(today: Date): string {
-  const sinceMonday = (today.getDay() + 6) % 7
-  return addDays(todayString(today), -sinceMonday)
+  const sinceStart = (today.getDay() - WEEK_START_DAY + 7) % 7
+  return addDays(todayString(today), -sinceStart)
 }
 
 /** 端末の日付（YYYY-MM-DD） */
@@ -25,7 +28,7 @@ export function todayString(today: Date): string {
   return format(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))
 }
 
-/** 今の週の次の月曜（YYYY-MM-DD）。端末の日付で数える。月曜なら翌週の月曜 */
+/** 次の週の初日（土曜, YYYY-MM-DD）。端末の日付で数える。土曜なら翌週の土曜 */
 export function nextWeekStart(today: Date): string {
   return addDays(thisWeekStart(today), 7)
 }
@@ -34,7 +37,7 @@ export function addDays(date: string, n: number): string {
   return format(parse(date) + n * 86_400_000)
 }
 
-/** 例: 12/21（月） */
+/** 例: 12/19（土） */
 export function dayLabel(date: string): string {
   const d = new Date(parse(date))
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WEEKDAYS[d.getUTCDay()]}）`

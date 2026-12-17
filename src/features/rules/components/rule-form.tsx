@@ -53,7 +53,7 @@ const toggleItemClass = 'h-11 flex-1 data-[state=on]:bg-primary data-[state=on]:
 
 function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
   const [id] = useState(newId) // 開いたときに決める。連打しても同じ id なので reducer が2件目を捨てる
-  const [minPerWeek, setMinPerWeek] = useState(1)
+  const [perWeek, setPerWeek] = useState(1)
   const [field, setField] = useState<Field>('protein')
   const [choice, setChoice] = useState<{ protein: Protein | ''; genre: Genre | '' }>({ protein: '', genre: '' })
   const [tag, setTag] = useState('')
@@ -81,7 +81,7 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
     onSave({
       kind: 'weeklyQuota',
       id,
-      minPerWeek,
+      minPerWeek: perWeek,
       condition,
       ...(limited ? { months: { from, to } } : {}),
     })
@@ -95,12 +95,12 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
       </DrawerHeader>
       <div data-vaul-no-drag className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="rule-count">毎週の回数（以上）</Label>
+          <Label htmlFor="rule-count">毎週の回数</Label>
           <select
             id="rule-count"
             className={selectClass}
-            value={minPerWeek}
-            onChange={(e) => setMinPerWeek(Number(e.target.value))}
+            value={perWeek}
+            onChange={(e) => setPerWeek(Number(e.target.value))}
           >
             {COUNTS.map((n) => (
               <option key={n} value={n}>

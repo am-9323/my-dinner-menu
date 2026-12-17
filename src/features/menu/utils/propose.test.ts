@@ -18,7 +18,7 @@ function dish(id: string, protein: Protein, extra: { genre?: Genre; tags?: strin
   return { id: id as DishId, name: id, protein, genre: extra.genre, tags: extra.tags ?? [] }
 }
 
-const WEEK = '2026-06-08' // 木曜が6月
+const WEEK = '2026-06-08' // 4日目も6月
 
 function run(overrides: Partial<ProposeInput> & Pick<ProposeInput, 'dishes'>, seed = 1) {
   return propose({ rules: [], weekStart: WEEK, random: mulberry32(seed), ...overrides })
@@ -48,7 +48,7 @@ const mixed = (n: number) =>
   Array.from({ length: n }, (_, i) => dish(`x${i}`, i % 2 ? 'meat' : 'other'))
 
 describe('propose: 週の回数ルール', () => {
-  it('魚を週1回以上にする', () => {
+  it('魚を週1回にする', () => {
     const dishes = [...mixed(8), dish('fish', 'fish')]
     for (let seed = 1; seed <= 5; seed++) {
       const r = run({ dishes, rules: [quota('fish', { field: 'protein', value: 'fish' })] }, seed)
@@ -78,16 +78,16 @@ describe('propose: 週の回数ルール', () => {
     expect(forced.every((r) => r.unmet.length === 0)).toBe(true)
   })
 
-  it('月の境目は木曜日の月で決まる', () => {
+  it('月の境目は週の4日目の月で決まる', () => {
     const feb = quota('nabe', { field: 'tag', value: '鍋' }, { from: 2, to: 2 })
     const unmetOf = (rule: Rule, weekStart: string) => run({ dishes: varied, rules: [rule], weekStart }).unmet
-    // 月曜 2/22 の木曜は 2/25（2月）、月曜 3/1 の木曜は 3/4（3月）
-    expect(unmetOf(feb, '2027-02-22')).toEqual(['タグ「鍋」を週1回以上（0回）'])
+    // 2/22 始まりの4日目は 2/25（2月）、3/1 始まりは 3/4（3月）
+    expect(unmetOf(feb, '2027-02-22')).toEqual(['タグ「鍋」を週1回（0回）'])
     expect(unmetOf(feb, '2027-03-01')).toEqual([])
-    // 月曜 1/26 は 2月に3日かかるが木曜 1/29 は1月
+    // 1/26 始まりは 2月に3日かかるが4日目 1/29 は1月
     expect(unmetOf(feb, '2026-01-26')).toEqual([])
     const mar = quota('nabe', { field: 'tag', value: '鍋' }, { from: 3, to: 3 })
-    // 月曜 2/23 は木曜 2/26（2月）、月曜 3/30 は木曜 4/2（4月）
+    // 2/23 始まりは4日目 2/26（2月）、3/30 始まりは4日目 4/2（4月）
     expect(unmetOf(mar, '2026-02-23')).toEqual([])
     expect(unmetOf(mar, '2026-03-30')).toEqual([])
     expect(unmetOf(mar, '2026-03-02')).toHaveLength(1)
@@ -122,10 +122,17 @@ describe('propose: 通常のルール', () => {
 })
 
 describe('propose: 守れないとき', () => {
-  it('魚の料理しかないと、食材の連続だけが unmet になり回数ルールは守る', () => {
+  it('魚の料理しかないと、魚の回数ルール（多すぎ）と食材の連続が unmet になる', () => {
     const dishes = Array.from({ length: 9 }, (_, i) => dish(`f${i}`, 'fish'))
     const r = run({ dishes, rules: [quota('fish', { field: 'protein', value: 'fish' })] })
-    expect(r.unmet).toEqual(['主な食材が2日続く日がある'])
+    expect(r.unmet).toEqual(['魚を週1回（7回）', '主な食材が2日続く日がある'])
+  })
+
+  it('回数ルールは多すぎても破ったと数え、合う料理が多くても週1回に抑える', () => {
+    const dishes = [...Array.from({ length: 6 }, (_, i) => dish(`f${i}`, 'fish')), dish('m1', 'meat'), dish('m2', 'meat'), dish('o1', 'other'), dish('o2', 'other'), dish('o3', 'other'), dish('o4', 'other')]
+    const r = run({ dishes, rules: [quota('fish', { field: 'protein', value: 'fish' })] })
+    expect(ids(r.days).filter((id) => id.startsWith('f'))).toHaveLength(1)
+    expect(r.unmet).toEqual([])
   })
 
   it('料理が3品だと、重複が unmet になる（食材の連続より優先して守る）', () => {
@@ -149,9 +156,10 @@ describe('propose: 守れないとき', () => {
       quota('nabe', { field: 'tag', value: '鍋' }),
       quota('wa', { field: 'genre', value: 'japanese' }),
     ]
-    const dishes = varied.map((d, i) => (i === 0 ? dish(d.id, 'fish', { genre: 'western' }) : d))
+    // 魚は1品だけにして、魚ちょうど1回と食材の連続なしを両立できるようにする
+    const dishes = varied.map((d, i) => (i === 0 ? dish(d.id, 'fish', { genre: 'western' }) : d.protein === 'fish' ? dish(d.id, 'other') : d))
     const r = run({ dishes, rules })
-    expect(r.unmet).toEqual(['タグ「鍋」を週1回以上（0回）', '「和」のジャンルを週1回以上（0回）'])
+    expect(r.unmet).toEqual(['タグ「鍋」を週1回（0回）', '「和」のジャンルを週1回（0回）'])
     expect(new Set(ids(r.days)).size).toBe(7)
   })
 
@@ -165,7 +173,7 @@ describe('propose: 守れないとき', () => {
     const rules = [quota('fish', { field: 'protein', value: 'fish' })]
     const r = run({ dishes, rules, lastWeek: ['a' as DishId] })
     expect(r.unmet).toEqual([
-      '魚を週1回以上（0回）',
+      '魚を週1回（0回）',
       '同じ料理が同じ週に2回以上ある',
       '主な食材が2日続く日がある',
       '先週の料理を避けられなかった',
@@ -335,7 +343,7 @@ describe('evaluate', () => {
   it('ルールを守れていなければ先頭に挙げる', () => {
     const days = [...week('m1', 'f1', 'm2', 'o1'), ...Array.from({ length: 3 }, (): DaySlot => ({ kind: 'eatOut' }))]
     const rules = [quota('nabe', { field: 'tag', value: '鍋' })]
-    expect(evaluate({ ...base, rules, days })).toEqual(['タグ「鍋」を週1回以上（0回）'])
+    expect(evaluate({ ...base, rules, days })).toEqual(['タグ「鍋」を週1回（0回）'])
   })
 
   it('提案が返す unmet と同じ結果になる', () => {
