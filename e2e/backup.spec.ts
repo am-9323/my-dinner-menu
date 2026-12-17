@@ -34,7 +34,7 @@ async function open(page: Page) {
 const stored = (page: Page) => page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)
 
 async function expectRestored(page: Page) {
-  await expect(page.getByText(RULE_TEXT)).toBeVisible()
+  await expect(page.getByText(RULE_TEXT, { exact: true })).toBeVisible()
   await page.getByRole('button', { name: '料理', exact: true }).click()
   await expect(page.getByText('バックアップ用の料理0')).toBeVisible()
   await page.getByRole('button', { name: '献立', exact: true }).click()
@@ -57,7 +57,7 @@ test('書き出したファイルを、データが消えたあとに読み込�
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await page.getByRole('button', { name: '設定' }).click()
-  await expect(page.getByText(RULE_TEXT)).toHaveCount(0)
+  await expect(page.getByText(RULE_TEXT, { exact: true })).toHaveCount(0)
 
   await page.getByLabel('バックアップのファイル').setInputFiles(path)
   await expect(page.getByRole('alertdialog')).toContainText('料理8品・ルール1個・確定した献立1週・買い物メモ2件')
@@ -95,7 +95,7 @@ test('確認でキャンセルすると、データは変わらない', async ({
   await page.getByRole('button', { name: 'キャンセル' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   expect(await stored(page)).toBe(before)
-  await expect(page.getByText(RULE_TEXT)).toBeVisible()
+  await expect(page.getByText(RULE_TEXT, { exact: true })).toBeVisible()
 })
 
 test('買い物メモがない古い版（version 3）のファイルを読み込むと、買い物メモは空になる', async ({ page }) => {

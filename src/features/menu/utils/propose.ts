@@ -165,14 +165,14 @@ function setup(input: Omit<ProposeInput, 'random'>): Setup {
   return { items, fixedPlan, criteria }
 }
 
-const unmetOf = (criteria: Criterion[], plan: Plan, cost: number[]) =>
-  criteria.flatMap((c, i) => (c.unmet && cost[i] > 0 ? [c.unmet(plan)] : []))
+const unmetOf = (criteria: Criterion[], plan: Plan) =>
+  criteria.flatMap((c) => (c.unmet && c.score(plan) > 0 ? [c.unmet(plan)] : []))
 
 /** 決まった7日で守れていないルールの説明（優先順位の高い順）。提案と同じ項目で数える */
 export function evaluate(input: Omit<ProposeInput, 'random' | 'fixed'> & { days: DaySlot[] }): string[] {
   const { fixedPlan, criteria } = setup({ ...input, fixed: Object.fromEntries(input.days.map((d, i) => [i, d])) })
   const plan = input.days.map((_, day) => fixedPlan.get(day) as number)
-  return unmetOf(criteria, plan, criteria.map((c) => c.score(plan)))
+  return unmetOf(criteria, plan)
 }
 
 /**
@@ -250,7 +250,7 @@ export function propose(input: ProposeInput): ProposeResult {
     }
   }
 
-  const unmet = unmetOf(criteria, best, bestCost)
+  const unmet = unmetOf(criteria, best)
   const days = best.map((p): DaySlot => (p === EAT_OUT ? { kind: 'eatOut' } : { kind: 'dish', dishId: items[p].id }))
   return { days, unmet }
 }
