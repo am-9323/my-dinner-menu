@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
+import { ShoppingScreen } from '@/features/shopping/components/shopping-screen'
 import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { sampleDishes } from '@/features/dishes/utils/sample-dishes'
 import type { SavedData } from '@/lib/saved-data'
 import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
 import { SettingsScreen } from '@/app/settings-screen'
 
-const TABS = ['献立', '料理', '設定'] as const
+const TABS = ['献立', '料理', '買い物', '設定'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
@@ -62,6 +63,7 @@ function Shell({ initial }: { initial: SavedData }) {
   const screens: Record<Tab, React.ReactNode> = {
     献立: <MenuScreen dishes={data.dishes} rules={data.rules} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
+    買い物: <ShoppingScreen items={data.shopping} onChange={(shopping) => update({ ...data, shopping })} />,
     設定: <SettingsScreen data={data} onChange={update} />,
   }
 
