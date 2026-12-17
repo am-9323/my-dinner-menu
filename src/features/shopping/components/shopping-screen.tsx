@@ -26,12 +26,13 @@ export function ShoppingScreen({ items, onChange }: Props) {
   const dispatch = (action: ShoppingAction) => onChange(shoppingReducer(items, action))
   const [draft, setDraft] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [confirmingClear, setConfirmingClear] = useState(false)
+  // 開いたときの件数を持つ。消したあと閉じる間に「0件」と出さない
+  const [clearing, setClearing] = useState({ open: false, count: 0 })
   const inputRef = useRef<HTMLInputElement>(null)
 
   // 配列の並びは書いた順。見せるときだけ未チェック→チェック済みに分ける
   const shown = [...items.filter((i) => !i.checked), ...items.filter((i) => i.checked)]
-  const checkedCount = items.length - items.filter((i) => !i.checked).length
+  const checkedCount = items.filter((i) => i.checked).length
 
   return (
     <section>
@@ -63,13 +64,15 @@ export function ShoppingScreen({ items, onChange }: Props) {
         <ul className="mt-4 flex flex-col gap-2">
           {shown.map((item) => (
             <li key={item.id} className="flex items-center rounded-lg border bg-card">
-              <input
-                type="checkbox"
-                className="mx-2 size-6 shrink-0 accent-primary"
-                aria-label={item.text}
-                checked={item.checked}
-                onChange={() => dispatch({ type: 'toggle', id: item.id })}
-              />
+              <label className="flex size-11 shrink-0 items-center justify-center">
+                <input
+                  type="checkbox"
+                  className="size-6 accent-primary"
+                  aria-label={item.text}
+                  checked={item.checked}
+                  onChange={() => dispatch({ type: 'toggle', id: item.id })}
+                />
+              </label>
               {editingId === item.id ? (
                 <EditField
                   initial={item.text}
@@ -103,14 +106,14 @@ export function ShoppingScreen({ items, onChange }: Props) {
         </ul>
       )}
       {checkedCount > 0 && (
-        <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setConfirmingClear(true)}>
+        <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setClearing({ open: true, count: checkedCount })}>
           チェック済みを消す
         </Button>
       )}
-      <AlertDialog open={confirmingClear} onOpenChange={setConfirmingClear}>
+      <AlertDialog open={clearing.open} onOpenChange={(open) => setClearing((c) => ({ ...c, open }))}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>チェック済みの{checkedCount}件を消します</AlertDialogTitle>
+            <AlertDialogTitle>チェック済みの{clearing.count}件を消します</AlertDialogTitle>
             <AlertDialogDescription>この操作は取り消せません。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
