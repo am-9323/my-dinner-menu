@@ -2,21 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { addDays, dayLabel, neighborDay, nextWeekStart, thisWeekStart, todayString } from './week-dates'
 
 describe('thisWeekStart', () => {
-  it('週の途中ならその週の月曜を返す', () => {
-    expect(thisWeekStart(new Date(2026, 11, 16))).toBe('2026-12-14') // 水
+  it('週の途中ならその週の土曜を返す', () => {
+    expect(thisWeekStart(new Date(2026, 11, 16))).toBe('2026-12-12') // 水
   })
 
-  it('月曜はその日を返す', () => {
-    expect(thisWeekStart(new Date(2026, 11, 14))).toBe('2026-12-14')
+  it('土曜はその日を返す', () => {
+    expect(thisWeekStart(new Date(2026, 11, 12))).toBe('2026-12-12')
   })
 
-  it('日曜は前の月曜から始まった週に入る', () => {
-    expect(thisWeekStart(new Date(2026, 11, 20, 23, 59))).toBe('2026-12-14')
-    expect(thisWeekStart(new Date(2026, 11, 21, 0, 1))).toBe('2026-12-21')
+  it('金曜は前の土曜から始まった週に入る', () => {
+    expect(thisWeekStart(new Date(2026, 11, 18, 23, 59))).toBe('2026-12-12')
+    expect(thisWeekStart(new Date(2026, 11, 19, 0, 1))).toBe('2026-12-19')
   })
 
   it('月や年をまたぐ', () => {
-    expect(thisWeekStart(new Date(2027, 0, 1))).toBe('2026-12-28')
+    expect(thisWeekStart(new Date(2027, 0, 1))).toBe('2026-12-26')
   })
 })
 
@@ -27,25 +27,25 @@ describe('todayString', () => {
 })
 
 describe('nextWeekStart', () => {
-  it('週の途中なら次の月曜を返す', () => {
-    expect(nextWeekStart(new Date(2026, 11, 16))).toBe('2026-12-21') // 水
+  it('週の途中なら次の土曜を返す', () => {
+    expect(nextWeekStart(new Date(2026, 11, 16))).toBe('2026-12-19') // 水
   })
 
-  it('日曜は翌日の月曜を返す', () => {
-    expect(nextWeekStart(new Date(2026, 11, 20))).toBe('2026-12-21')
+  it('金曜は翌日の土曜を返す', () => {
+    expect(nextWeekStart(new Date(2026, 11, 18))).toBe('2026-12-19')
   })
 
-  it('月曜は翌週の月曜を返す', () => {
-    expect(nextWeekStart(new Date(2026, 11, 14))).toBe('2026-12-21')
+  it('土曜は翌週の土曜を返す', () => {
+    expect(nextWeekStart(new Date(2026, 11, 12))).toBe('2026-12-19')
   })
 
   it('時刻に関わらず端末の日付で数える', () => {
-    expect(nextWeekStart(new Date(2026, 11, 20, 23, 59))).toBe('2026-12-21')
-    expect(nextWeekStart(new Date(2026, 11, 21, 0, 1))).toBe('2026-12-28')
+    expect(nextWeekStart(new Date(2026, 11, 18, 23, 59))).toBe('2026-12-19')
+    expect(nextWeekStart(new Date(2026, 11, 19, 0, 1))).toBe('2026-12-26')
   })
 
   it('月や年をまたぐ', () => {
-    expect(nextWeekStart(new Date(2026, 11, 29))).toBe('2027-01-04')
+    expect(nextWeekStart(new Date(2026, 11, 29))).toBe('2027-01-02')
   })
 })
 
