@@ -6,7 +6,8 @@ export type ShoppingAction =
   | { type: 'edit'; id: string; text: string }
   | { type: 'toggle'; id: string }
   | { type: 'remove'; id: string }
-  | { type: 'clearChecked' }
+  // 確認を出したときのチェック済みの ids。確認中に別のタブでチェックが増えても、見せた件数より多く消さない
+  | { type: 'clearChecked'; ids: string[] }
 
 export function shoppingReducer(items: ShoppingItem[], action: ShoppingAction): ShoppingItem[] {
   switch (action.type) {
@@ -24,6 +25,6 @@ export function shoppingReducer(items: ShoppingItem[], action: ShoppingAction): 
     case 'remove':
       return items.filter((i) => i.id !== action.id)
     case 'clearChecked':
-      return items.filter((i) => !i.checked)
+      return items.filter((i) => !(i.checked && action.ids.includes(i.id)))
   }
 }

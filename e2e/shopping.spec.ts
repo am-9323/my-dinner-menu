@@ -98,10 +98,12 @@ test('タップの当たり判定が44px以上ある', async ({ page }) => {
   for (const target of [
     page.getByRole('button', { name: '牛乳', exact: true }),
     page.getByRole('button', { name: '牛乳を消す' }),
+    page.getByRole('checkbox', { name: '牛乳' }).locator('..'),
     input(page),
   ]) {
     const box = (await target.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.width).toBeGreaterThanOrEqual(44)
   }
 })
 

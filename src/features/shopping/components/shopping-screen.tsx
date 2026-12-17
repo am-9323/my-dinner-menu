@@ -26,13 +26,13 @@ export function ShoppingScreen({ items, onChange }: Props) {
   const dispatch = (action: ShoppingAction) => onChange(shoppingReducer(items, action))
   const [draft, setDraft] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
-  // 開いたときの件数を持つ。消したあと閉じる間に「0件」と出さない
-  const [clearing, setClearing] = useState({ open: false, count: 0 })
+  // 開いたときのチェック済みを持つ。消したあと閉じる間に「0件」と出さず、確認中に増えた分は消さない
+  const [clearing, setClearing] = useState<{ open: boolean; ids: string[] }>({ open: false, ids: [] })
   const inputRef = useRef<HTMLInputElement>(null)
 
   // 配列の並びは書いた順。見せるときだけ未チェック→チェック済みに分ける
   const shown = [...items.filter((i) => !i.checked), ...items.filter((i) => i.checked)]
-  const checkedCount = items.filter((i) => i.checked).length
+  const checkedIds = items.filter((i) => i.checked).map((i) => i.id)
 
   return (
     <section>
@@ -52,7 +52,7 @@ export function ShoppingScreen({ items, onChange }: Props) {
           className="h-11"
           aria-label="買うものを追加"
           placeholder="牛乳 2本"
-          enterKeyHint="done"
+          enterKeyHint="enter"
           autoComplete="off"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -105,15 +105,15 @@ export function ShoppingScreen({ items, onChange }: Props) {
           ))}
         </ul>
       )}
-      {checkedCount > 0 && (
-        <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setClearing({ open: true, count: checkedCount })}>
+      {checkedIds.length > 0 && (
+        <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setClearing({ open: true, ids: checkedIds })}>
           チェック済みを消す
         </Button>
       )}
       <AlertDialog open={clearing.open} onOpenChange={(open) => setClearing((c) => ({ ...c, open }))}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>チェック済みの{clearing.count}件を消します</AlertDialogTitle>
+            <AlertDialogTitle>チェック済みの{clearing.ids.length}件を消します</AlertDialogTitle>
             <AlertDialogDescription>この操作は取り消せません。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -121,7 +121,7 @@ export function ShoppingScreen({ items, onChange }: Props) {
             <AlertDialogAction
               variant="destructive"
               className="h-11"
-              onClick={() => dispatch({ type: 'clearChecked' })}
+              onClick={() => dispatch({ type: 'clearChecked', ids: clearing.ids })}
             >
               消す
             </AlertDialogAction>
@@ -143,21 +143,28 @@ function EditField({ initial, onDone }: { initial: string; onDone: (text: string
     onDone(text)
   }
   return (
-    <Input
-      autoFocus
-      className="my-1 h-11 flex-1"
-      aria-label="品名を書き直す"
-      enterKeyHint="done"
-      autoComplete="off"
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      onBlur={() => finish(value)}
-      onKeyDown={(e) => {
-        // 日本語変換の確定の Enter は、書き直しの確定にしない
-        if (e.nativeEvent.isComposing) return
-        if (e.key === 'Enter') finish(value)
-        if (e.key === 'Escape') finish(null)
+    // Enter はフォームの送信で受ける。Safari は変換確定の Enter でも keydown を isComposing なしで出すが、送信は起きない
+    <form
+      className="flex-1"
+      onSubmit={(e) => {
+        e.preventDefault()
+        finish(value)
       }}
-    />
+    >
+      <Input
+        autoFocus
+        className="my-1 h-11"
+        aria-label="品名を書き直す"
+        enterKeyHint="done"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        // 書き換えずに離れたときは保存しない
+        onBlur={() => finish(value === initial ? null : value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') finish(null)
+        }}
+      />
+    </form>
   )
 }

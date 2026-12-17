@@ -41,6 +41,11 @@ describe('shoppingReducer', () => {
 
   it('clearChecked はチェック済みだけ消し、残りの順を保つ', () => {
     const list = [item('1', 'a', true), item('2', 'b'), item('3', 'c', true), item('4', 'd')]
-    expect(shoppingReducer(list, { type: 'clearChecked' })).toEqual([item('2', 'b'), item('4', 'd')])
+    expect(shoppingReducer(list, { type: 'clearChecked', ids: ['1', '3'] })).toEqual([item('2', 'b'), item('4', 'd')])
+  })
+
+  it('clearChecked は渡された ids のうちチェック済みのものだけ消す', () => {
+    const list = [item('1', 'a', true), item('2', 'b'), item('3', 'c', true)]
+    expect(shoppingReducer(list, { type: 'clearChecked', ids: ['1', '2'] })).toEqual([item('2', 'b'), item('3', 'c', true)])
   })
 })
