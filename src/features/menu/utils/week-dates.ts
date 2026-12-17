@@ -1,3 +1,5 @@
+import type { DayIndex } from '@/types/week'
+
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'] as const
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -36,4 +38,11 @@ export function addDays(date: string, n: number): string {
 export function dayLabel(date: string): string {
   const d = new Date(parse(date))
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WEEKDAYS[d.getUTCDay()]}）`
+}
+
+export const DAY_INDEXES: readonly DayIndex[] = [0, 1, 2, 3, 4, 5, 6]
+
+/** 前の日（-1）か次の日（1）。週の外なら undefined */
+export function neighborDay(index: DayIndex, offset: -1 | 1): DayIndex | undefined {
+  return DAY_INDEXES[index + offset]
 }

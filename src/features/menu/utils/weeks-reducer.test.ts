@@ -57,6 +57,38 @@ describe('weeksReducer', () => {
     ])
   })
 
+  describe('swapDays', () => {
+    const mixed: WeekPlan = {
+      status: 'draft',
+      weekStart: '2026-12-21',
+      days: [dish('a'), dish('b'), dish('c'), eatOut, dish('e'), dish('f'), dish('g')],
+    }
+
+    it('指定した2日の中身だけを入れ替える', () => {
+      const [week] = weeksReducer([mixed], { type: 'swapDays', weekStart: '2026-12-21', from: 0, to: 3 })
+      expect(week).toEqual({ ...mixed, days: [eatOut, dish('b'), dish('c'), dish('a'), dish('e'), dish('f'), dish('g')] })
+    })
+
+    it('from と to を逆にしても同じ結果になる', () => {
+      const forward = weeksReducer([mixed], { type: 'swapDays', weekStart: '2026-12-21', from: 1, to: 5 })
+      const backward = weeksReducer([mixed], { type: 'swapDays', weekStart: '2026-12-21', from: 5, to: 1 })
+      expect(backward).toEqual(forward)
+    })
+
+    it('同じ日どうしなら何も変えない', () => {
+      expect(weeksReducer([mixed], { type: 'swapDays', weekStart: '2026-12-21', from: 2, to: 2 })).toEqual([mixed])
+    })
+
+    it('確定済みの週は変えない', () => {
+      expect(weeksReducer([doneB], { type: 'swapDays', weekStart: '2026-12-14', from: 0, to: 1 })).toEqual([doneB])
+    })
+
+    it('他の週は変えない', () => {
+      const [other] = weeksReducer([doneB, mixed], { type: 'swapDays', weekStart: '2026-12-21', from: 0, to: 1 })
+      expect(other).toBe(doneB)
+    })
+  })
+
   it('存在しない週への操作は何もしない', () => {
     expect(weeksReducer([draftA], { type: 'confirm', weekStart: '2027-01-04', confirmedAt: 'now' })).toEqual([draftA])
     expect(weeksReducer([draftA], { type: 'reopen', weekStart: '2027-01-04' })).toEqual([draftA])

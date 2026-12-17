@@ -1,9 +1,9 @@
-import { Check, Dices, UtensilsCrossed } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Dices, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { slotName } from '@/features/menu/utils/plan-week'
-import { addDays, dayLabel } from '@/features/menu/utils/week-dates'
+import { addDays, dayLabel, neighborDay } from '@/features/menu/utils/week-dates'
 import type { Dish } from '@/types/dish'
 import type { DayIndex, DaySlot } from '@/types/week'
 
@@ -15,24 +15,25 @@ type Props = {
   dishes: Dish[]
   onClose: () => void
   onReroll: () => void
+  onSwapWithNeighbor: (offset: -1 | 1) => void
   onPick: (slot: DaySlot) => void
 }
 
-export function DayDrawer({ editingDay, weekStart, dishes, onClose, onReroll, onPick }: Props) {
+export function DayDrawer({ editingDay, weekStart, dishes, onClose, onReroll, onSwapWithNeighbor, onPick }: Props) {
   // 閉じるアニメーションの間も中身を残すため、最後に開いた日を覚えておく
   const [kept, setKept] = useState(editingDay)
   if (editingDay && (kept?.index !== editingDay.index || kept.slot !== editingDay.slot)) setKept(editingDay)
   const shown = editingDay ?? kept
   return (
     <Drawer open={editingDay !== null} onOpenChange={(next) => !next && onClose()}>
-      {shown && <DayDrawerContent {...{ shown, weekStart, dishes, onReroll, onPick }} />}
+      {shown && <DayDrawerContent {...{ shown, weekStart, dishes, onReroll, onSwapWithNeighbor, onPick }} />}
     </Drawer>
   )
 }
 
-type ContentProps = { shown: EditingDay; weekStart: string } & Pick<Props, 'dishes' | 'onReroll' | 'onPick'>
+type ContentProps = { shown: EditingDay; weekStart: string } & Pick<Props, 'dishes' | 'onReroll' | 'onSwapWithNeighbor' | 'onPick'>
 
-function DayDrawerContent({ shown, weekStart, dishes, onReroll, onPick }: ContentProps) {
+function DayDrawerContent({ shown, weekStart, dishes, onReroll, onSwapWithNeighbor, onPick }: ContentProps) {
   const current = shown.slot
   return (
     <DrawerContent className="data-[vaul-drawer-direction=bottom]:max-h-[90dvh]">
@@ -52,6 +53,26 @@ function DayDrawerContent({ shown, weekStart, dishes, onReroll, onPick }: Conten
         >
           <UtensilsCrossed />
           外食・作らない
+        </Button>
+      </div>
+      <div className="flex gap-2 px-4 pb-2">
+        <Button
+          variant="outline"
+          className="h-11 flex-1"
+          disabled={neighborDay(shown.index, -1) === undefined}
+          onClick={() => onSwapWithNeighbor(-1)}
+        >
+          <ArrowUp />
+          前の日と入れ替え
+        </Button>
+        <Button
+          variant="outline"
+          className="h-11 flex-1"
+          disabled={neighborDay(shown.index, 1) === undefined}
+          onClick={() => onSwapWithNeighbor(1)}
+        >
+          <ArrowDown />
+          次の日と入れ替え
         </Button>
       </div>
       <p className="px-4 pt-2 text-sm text-muted-foreground">料理を選ぶ</p>
