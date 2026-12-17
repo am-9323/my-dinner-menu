@@ -19,7 +19,7 @@ async function seed(page: Page, dishCount: number, protein?: string) {
   }))
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [
     STORAGE_KEY,
-    JSON.stringify({ version: 3, dishes, weeks: [], rules: [] }),
+    JSON.stringify({ version: 4, dishes, weeks: [], rules: [], shopping: [] }),
   ])
   await page.reload()
 }
