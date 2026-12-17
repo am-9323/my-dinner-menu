@@ -49,19 +49,17 @@ test('冬の週に「鍋を毎週1回・11〜2月」のルールを足すと、�
   await addNabeRule(page)
   await proposeNextWeek(page)
   await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: NABE })).toHaveCount(1)
-  await expect(page.getByText('守れなかったルール')).toHaveCount(0)
 
   await page.reload()
   await page.getByRole('button', { name: '設定' }).click()
   await expect(page.getByText('タグ「鍋」を毎週1回（11〜2月）', { exact: true })).toBeVisible()
 })
 
-test('夏の週（6/20〜）の提案では、冬のルールは対象外で、守れなかったとも出ない', async ({ page }) => {
+test('夏の週（6/20〜）でも、冬のルールがあるまま提案できる', async ({ page }) => {
   await open(page, SUMMER)
   await addNabeRule(page)
   await proposeNextWeek(page)
   await expect(page.getByText('6/20（土）〜6/26（金）')).toBeVisible()
-  await expect(page.getByText('守れなかったルール')).toHaveCount(0)
 })
 
 test('ルールを足して削除すると、再読み込みしても戻らない', async ({ page }) => {

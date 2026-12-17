@@ -1,7 +1,7 @@
 import type { Dish, DishId } from '@/types/dish'
 import type { Rule } from '@/types/rule'
 import type { DayIndex, DaySlot, WeekPlan } from '@/types/week'
-import { evaluate, propose, type ProposeResult } from './propose'
+import { propose, type ProposeResult } from './propose'
 import { addDays } from './week-dates'
 
 /** 対象の週が始まる前に終わった週のうち、いちばん新しく確定した週の料理。
@@ -39,11 +39,6 @@ export function rerollDay(context: Context & { days: DaySlot[]; index: DayIndex 
     fixed,
     random,
   }).days[index]
-}
-
-/** 今の7日で守れていないルール。手で直したあとも正しいよう、保存せず毎回数える */
-export function unmetRules({ dishes, rules, weeks, weekStart, days }: Omit<Context, 'random'> & { days: DaySlot[] }): string[] {
-  return evaluate({ dishes, rules, weekStart, lastWeek: lastWeekDishes(weeks, weekStart), days })
 }
 
 /** 画面に出す名前。外食、または削除した料理はそれと分かる名前にする */
