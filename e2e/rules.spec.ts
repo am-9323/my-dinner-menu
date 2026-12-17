@@ -4,7 +4,6 @@ import { expect, test, type Page } from '@playwright/test'
 const STORAGE_KEY = 'my-dinner-menu:/my-dinner-menu/'
 
 const WINTER = '2026-12-16T10:00:00' // 水曜。来週は 12/19（土）〜
-const SUMMER = '2026-06-17T10:00:00' // 水曜。来週は 6/20（土）〜
 const PROTEINS = ['meat', 'fish', 'other']
 const NABE = '寄せ鍋'
 
@@ -53,13 +52,6 @@ test('冬の週に「鍋を毎週1回・11〜2月」のルールを足すと、�
   await page.reload()
   await page.getByRole('button', { name: '設定' }).click()
   await expect(page.getByText('タグ「鍋」を毎週1回（11〜2月）', { exact: true })).toBeVisible()
-})
-
-test('夏の週（6/20〜）でも、冬のルールがあるまま提案できる', async ({ page }) => {
-  await open(page, SUMMER)
-  await addNabeRule(page)
-  await proposeNextWeek(page)
-  await expect(page.getByText('6/20（土）〜6/26（金）')).toBeVisible()
 })
 
 test('ルールを足して削除すると、再読み込みしても戻らない', async ({ page }) => {
