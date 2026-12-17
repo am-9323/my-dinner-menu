@@ -32,7 +32,7 @@ test('初回は用意したサンプルの料理が26品並ぶ', async ({ page }
 })
 
 test('保存データがあるときは、サンプルの料理を足さない', async ({ page }) => {
-  const saved = { version: 3, dishes: [{ id: 'd1', name: '手持ちの一品', protein: 'meat', tags: [] }], weeks: [], rules: [] }
+  const saved = { version: 4, dishes: [{ id: 'd1', name: '手持ちの一品', protein: 'meat', tags: [] }], weeks: [], rules: [], shopping: [] }
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, JSON.stringify(saved)])
   await page.reload()
   await openDishes(page)
@@ -42,7 +42,7 @@ test('保存データがあるときは、サンプルの料理を足さない',
 })
 
 test('設定の「見本の料理を足す」は、同じ名前がない見本だけを足す', async ({ page }) => {
-  const saved = { version: 3, dishes: [{ id: 'd1', name: 'カレー', protein: 'fish', tags: [] }], weeks: [], rules: [] }
+  const saved = { version: 4, dishes: [{ id: 'd1', name: 'カレー', protein: 'fish', tags: [] }], weeks: [], rules: [], shopping: [] }
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, JSON.stringify(saved)])
   await page.reload()
   await page.getByRole('button', { name: '設定', exact: true }).click()

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { DishesScreen } from '@/features/dishes/components/dishes-screen'
+import { ShoppingScreen } from '@/features/shopping/components/shopping-screen'
 import { MenuScreen } from '@/features/menu/components/menu-screen'
 import { sampleDishes } from '@/features/dishes/utils/sample-dishes'
 import type { SavedData } from '@/lib/saved-data'
 import { STORAGE_KEY, loadSavedData, writeSavedData } from '@/lib/storage'
 import { SettingsScreen } from '@/app/settings-screen'
 
-const TABS = ['献立', '料理', '設定'] as const
+const TABS = ['献立', '料理', '買い物', '設定'] as const
 type Tab = (typeof TABS)[number]
 
 export default function App() {
@@ -42,7 +43,7 @@ function Shell({ initial }: { initial: SavedData }) {
       // 保存に失敗している間は、メモリ上の最新を保存済みの古い内容で上書きしない
       if (saveFailed) return
       const result = loadSavedData(() => data.dishes)
-      // 古い版のタブが書いた version 1・2 は、移すと献立やルールが空になる。メモリ上の内容を消さないよう、移して読めたものは取り込まない
+      // 古い版のタブが書いた version 1〜3 は、移すと献立・ルール・買い物メモが空になる。メモリ上の内容を消さないよう、移して読めたものは取り込まない
       if (result.ok && !result.migrated) setData(result.data)
     }
     const onStorage = (e: StorageEvent) => {
@@ -62,6 +63,7 @@ function Shell({ initial }: { initial: SavedData }) {
   const screens: Record<Tab, React.ReactNode> = {
     献立: <MenuScreen dishes={data.dishes} rules={data.rules} weeks={data.weeks} onChange={(weeks) => update({ ...data, weeks })} />,
     料理: <DishesScreen dishes={data.dishes} onChange={(dishes) => update({ ...data, dishes })} />,
+    買い物: <ShoppingScreen items={data.shopping} onChange={(shopping) => update({ ...data, shopping })} />,
     設定: <SettingsScreen data={data} onChange={update} />,
   }
 

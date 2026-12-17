@@ -21,7 +21,7 @@ async function open(page: Page, now: string) {
   await page.goto('./')
   await page.evaluate(
     ([k, v]) => localStorage.setItem(k, v),
-    [STORAGE_KEY, JSON.stringify({ version: 3, dishes, weeks: [], rules: [] })],
+    [STORAGE_KEY, JSON.stringify({ version: 4, dishes, weeks: [], rules: [], shopping: [] })],
   )
   await page.reload()
   await page.getByRole('button', { name: '設定' }).click()

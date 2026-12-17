@@ -15,6 +15,11 @@ const data = {
     { status: 'confirmed', weekStart: '2026-12-14', days, confirmedAt: '2026-12-13T10:00:00.000Z' },
   ],
   rules: [{ kind: 'weeklyQuota', id: 'r1', minPerWeek: 1, condition: { field: 'protein', value: 'fish' } }],
+  shopping: [
+    { id: 's1', text: '牛乳 2本', checked: false },
+    { id: 's2', text: '卵', checked: true },
+    { id: 's3', text: '牛乳 2本', checked: false },
+  ],
 } as unknown as SavedData
 
 describe('backupFileName', () => {
@@ -37,6 +42,12 @@ describe('serializeBackup と readBackup', () => {
     expect(readBackup(v1).ok).toBe(true)
   })
 
+  it('version 3 のファイルは、買い物メモを空にして読める', () => {
+    const { shopping: _, version: __, ...v3 } = data
+    const result = readBackup(JSON.stringify({ ...v3, version: 3 }))
+    expect(result.ok && result.data.shopping).toEqual([])
+  })
+
   it('読めないファイルは、ファイルのこととしてエラーを返す', () => {
     expect(readBackup('これは写真です')).toEqual({ ok: false, error: 'ファイルがJSONとして読めません' })
     expect(readBackup(JSON.stringify({ hello: 'world' }))).toEqual({
@@ -47,7 +58,7 @@ describe('serializeBackup と readBackup', () => {
 })
 
 describe('summarize', () => {
-  it('料理・ルール・確定した週の数を数える（下書きは数えない）', () => {
-    expect(summarize(data)).toBe('料理2品・ルール1個・確定した献立1週')
+  it('料理・ルール・確定した週・買い物メモの数を数える（下書きは数えない）', () => {
+    expect(summarize(data)).toBe('料理2品・ルール1個・確定した献立1週・買い物メモ3件')
   })
 })

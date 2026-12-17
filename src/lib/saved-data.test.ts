@@ -12,7 +12,11 @@ const rules = [
   { kind: 'weeklyQuota', id: 'r1', minPerWeek: 1, condition: { field: 'protein', value: 'fish' } },
   { kind: 'weeklyQuota', id: 'r2', minPerWeek: 2, condition: { field: 'tag', value: '鍋' }, months: { from: 11, to: 2 } },
 ]
-const valid = { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules }
+const shopping = [
+  { id: 's1', text: '牛乳 2本', checked: false },
+  { id: 's2', text: '卵', checked: true },
+]
+const valid = { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules, shopping }
 const parse = (v: unknown) => parseSavedData(JSON.stringify(v))
 
 describe('MIGRATIONS', () => {
@@ -23,7 +27,7 @@ describe('MIGRATIONS', () => {
 
 describe('emptySavedData', () => {
   it('現行の version で献立が空のデータを作る', () => {
-    expect(emptySavedData([])).toEqual({ version: LATEST_VERSION, dishes: [], weeks: [], rules: [] })
+    expect(emptySavedData([])).toEqual({ version: LATEST_VERSION, dishes: [], weeks: [], rules: [], shopping: [] })
   })
 })
 
@@ -33,23 +37,35 @@ describe('parseSavedData', () => {
   })
 
   it('料理と献立が0件でも受け入れる', () => {
-    expect(parse({ version: LATEST_VERSION, dishes: [], weeks: [], rules: [] }).ok).toBe(true)
+    expect(parse({ version: LATEST_VERSION, dishes: [], weeks: [], rules: [], shopping: [] }).ok).toBe(true)
   })
 
-  it('version 1 の保存データは、献立とルールを空にして version 3 に移す', () => {
+  it('version 1 の保存データは、献立・ルール・買い物メモを空にして version 4 に移す', () => {
     expect(parse({ version: 1, dishes })).toEqual({
       ok: true,
-      data: { version: LATEST_VERSION, dishes, weeks: [], rules: [] },
+      data: { version: LATEST_VERSION, dishes, weeks: [], rules: [], shopping: [] },
       migrated: true,
     })
   })
 
-  it('version 2 の保存データは、献立を引き継いでルールを空にして version 3 に移す', () => {
+  it('version 2 の保存データは、献立を引き継いでルールと買い物メモを空にして version 4 に移す', () => {
     expect(parse({ version: 2, dishes, weeks: [draft, confirmed] })).toEqual({
       ok: true,
-      data: { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules: [] },
+      data: { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules: [], shopping: [] },
       migrated: true,
     })
+  })
+
+  it('version 3 の保存データは、ほかを引き継いで買い物メモを空にして version 4 に移す', () => {
+    expect(parse({ version: 3, dishes, weeks: [draft, confirmed], rules })).toEqual({
+      ok: true,
+      data: { version: LATEST_VERSION, dishes, weeks: [draft, confirmed], rules, shopping: [] },
+      migrated: true,
+    })
+  })
+
+  it('version 3 でもルールが壊れていれば拒否する', () => {
+    expect(parse({ version: 3, dishes, weeks: [], rules: [{ id: 'r' }] }).ok).toBe(false)
   })
 
   it('version 2 でも献立が壊れていれば拒否する', () => {
@@ -66,7 +82,7 @@ describe('parseSavedData', () => {
   })
 
   it('version が違うデータを拒否する', () => {
-    expect(parse({ ...valid, version: 4 }).ok).toBe(false)
+    expect(parse({ ...valid, version: 5 }).ok).toBe(false)
   })
 
   it('料理名がない料理を拒否する', () => {
@@ -85,10 +101,10 @@ describe('parseSavedData', () => {
   })
 
   describe('献立', () => {
-    const withWeeks = (weeks: unknown) => parse({ version: LATEST_VERSION, dishes, weeks, rules: [] })
+    const withWeeks = (weeks: unknown) => parse({ version: LATEST_VERSION, dishes, weeks, rules: [], shopping: [] })
 
-    it('weeks がない version 3 を拒否する', () => {
-      expect(parse({ version: LATEST_VERSION, dishes, rules: [] }).ok).toBe(false)
+    it('weeks がない version 4 を拒否する', () => {
+      expect(parse({ version: LATEST_VERSION, dishes, rules: [], shopping: [] }).ok).toBe(false)
     })
 
     it('未知の status を拒否する', () => {
@@ -124,7 +140,7 @@ describe('parseSavedData', () => {
     const withRules = (r: unknown) => parse({ ...valid, rules: r })
     const rule = rules[1]
 
-    it('rules がない version 3 を拒否する', () => {
+    it('rules がない version 4 を拒否する', () => {
       const { rules: _, ...noRules } = valid
       expect(parse(noRules).ok).toBe(false)
     })
@@ -172,10 +188,42 @@ describe('parseSavedData', () => {
   })
 })
 
+describe('買い物メモ', () => {
+  const withShopping = (v: unknown) => parse({ ...valid, shopping: v })
+
+  it('shopping がない version 4 を拒否する', () => {
+    const { shopping: _, ...noShopping } = valid
+    expect(parse(noShopping)).toEqual({ ok: false, error: '保存データの買い物メモに壊れた項目があります' })
+  })
+
+  it('空の買い物メモを受け入れる', () => {
+    expect(withShopping([]).ok).toBe(true)
+  })
+
+  it('壊れた項目を拒否する', () => {
+    for (const item of [
+      { ...shopping[0], text: '' },
+      { ...shopping[0], text: '  ' },
+      { ...shopping[0], text: 1 },
+      { ...shopping[0], checked: 'yes' },
+      { text: '牛乳', checked: false },
+      { ...shopping[0], id: 1 },
+      'x',
+    ]) {
+      expect(withShopping([item]).ok).toBe(false)
+    }
+  })
+
+  it('同じ id が2つあるデータを拒否し、同じ品名は受け入れる', () => {
+    expect(withShopping([shopping[0], { ...shopping[1], id: 's1' }]).ok).toBe(false)
+    expect(withShopping([shopping[0], { ...shopping[0], id: 's9' }]).ok).toBe(true)
+  })
+})
+
 describe('知らない項目', () => {
   it('検証した項目だけで組み直し、知らない項目は捨てる', () => {
     const raw = JSON.stringify({
-      version: 3,
+      version: 4,
       junk: 'x',
       dishes: [{ id: 'a', name: '生姜焼き', protein: 'meat', tags: [], junk: 'x' }],
       weeks: [
@@ -184,6 +232,7 @@ describe('知らない項目', () => {
       rules: [
         { kind: 'weeklyQuota', id: 'r', minPerWeek: 1, junk: 'x', condition: { field: 'tag', value: '鍋', junk: 'x' }, months: { from: 11, to: 2, junk: 'x' } },
       ],
+      shopping: [{ id: 's', text: '牛乳', checked: false, junk: 'x' }],
     })
     const result = parseSavedData(raw)
     expect(result.ok && JSON.stringify(result.data)).not.toContain('junk')

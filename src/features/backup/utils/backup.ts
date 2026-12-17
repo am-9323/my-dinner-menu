@@ -22,5 +22,5 @@ export function readBackup(text: string): BackupRead {
 
 export const summarize = (data: SavedData) => {
   const confirmedWeeks = data.weeks.filter((w) => w.status === 'confirmed').length
-  return `料理${data.dishes.length}品・ルール${data.rules.length}個・確定した献立${confirmedWeeks}週`
+  return `料理${data.dishes.length}品・ルール${data.rules.length}個・確定した献立${confirmedWeeks}週・買い物メモ${data.shopping.length}件`
 }

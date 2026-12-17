@@ -23,7 +23,7 @@ describe('loadSavedData', () => {
   })
 
   it('保存データがあれば、初期の料理を足さず、保存内容も変えない', () => {
-    const saved = JSON.stringify({ version: 3, dishes: [], weeks: [], rules: [] })
+    const saved = JSON.stringify({ version: 4, dishes: [], weeks: [], rules: [], shopping: [] })
     store.set(STORAGE_KEY, saved)
     const result = loadSavedData(seed)
     expect(result.ok && result.data.dishes).toEqual([])
