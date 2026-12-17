@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addMissingSamples, sampleDishes } from '@/features/dishes/utils/sample-dishes'
+import { uniqueTags } from '@/features/dishes/utils/unique-tags'
+import { tagColorClass } from '@/lib/tag-color'
 import { newDishId, type Dish } from '@/types/dish'
 
 const own: Dish = { id: newDishId(), name: 'カレー', protein: 'fish', genre: 'other', tags: ['自作'] }
@@ -7,6 +9,11 @@ const own: Dish = { id: newDishId(), name: 'カレー', protein: 'fish', genre: 
 it('見本の料理名は重ならない', () => {
   const names = sampleDishes().map((d) => d.name)
   expect(new Set(names).size).toBe(names.length)
+})
+
+it('見本の料理に付いているタグは、すべて違う色になる', () => {
+  const tags = uniqueTags(sampleDishes())
+  expect(new Set(tags.map(tagColorClass)).size).toBe(tags.length)
 })
 
 describe('addMissingSamples', () => {

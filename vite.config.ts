@@ -1,8 +1,18 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import type { Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+
+// アプリの背景色（globals.css の --background を16進にしたもの）。ブラウザのバーとホーム画面アプリの起動画面に使う
+const THEME_COLOR = '#fdf9f6'
+
+// index.html の %THEME_COLOR% を置き換える
+const themeColor: Plugin = {
+  name: 'theme-color',
+  transformIndexHtml: (html) => html.replaceAll('%THEME_COLOR%', THEME_COLOR),
+}
 
 // start_url / scope / navigateFallback は plugin が base から決める
 const pwa = VitePWA({
@@ -15,8 +25,8 @@ const pwa = VitePWA({
     short_name: '献立',
     lang: 'ja',
     display: 'standalone',
-    theme_color: '#ffffff',
-    background_color: '#ffffff',
+    theme_color: THEME_COLOR,
+    background_color: THEME_COLOR,
     icons: [
       { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -48,7 +58,7 @@ const pwa = VitePWA({
 // GitHub Pages はリポジトリ名のパス配下で配信される
 export default defineConfig({
   base: '/my-dinner-menu/',
-  plugins: [react(), tailwindcss(), pwa],
+  plugins: [react(), tailwindcss(), themeColor, pwa],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
