@@ -1,13 +1,20 @@
 import { type Dish, GENRES, PROTEINS } from '@/types/dish'
 import { isSingleTag } from '@/lib/tags'
 import { COUNT_RANGE, MONTH_RANGE, type Rule, inRange } from '@/types/rule'
+import type { ShoppingItem } from '@/types/shopping'
 import type { DaySlot, WeekPlan } from '@/types/week'
 
-export const LATEST_VERSION = 3 as const
+export const LATEST_VERSION = 4 as const
 
-export type SavedData = { version: typeof LATEST_VERSION; dishes: Dish[]; weeks: WeekPlan[]; rules: Rule[] }
+export type SavedData = {
+  version: typeof LATEST_VERSION
+  dishes: Dish[]
+  weeks: WeekPlan[]
+  rules: Rule[]
+  shopping: ShoppingItem[]
+}
 
-export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: LATEST_VERSION, dishes, weeks: [], rules: [] })
+export const emptySavedData = (dishes: Dish[]): SavedData => ({ version: LATEST_VERSION, dishes, weeks: [], rules: [], shopping: [] })
 
 export type LoadResult =
   | { ok: true; data: SavedData; migrated: boolean } // migrated: 古い version から移した読み込み
@@ -85,10 +92,19 @@ function isRules(v: unknown): v is Rule[] {
   return Array.isArray(v) && v.every(isRule) && new Set(v.map((r) => r.id)).size === v.length
 }
 
+function isShoppingItem(v: unknown): v is ShoppingItem {
+  return isRecord(v) && typeof v.id === 'string' && typeof v.text === 'string' && v.text.trim() !== '' && typeof v.checked === 'boolean'
+}
+
+function isShopping(v: unknown): v is ShoppingItem[] {
+  return Array.isArray(v) && v.every(isShoppingItem) && new Set(v.map((i) => i.id)).size === v.length
+}
+
 // 古い version を1段ずつ新しい形へ移す。添字は移す前の version - 1（0 が v1→v2）。各段は version 以外を1つ上の形にして返し、version は呼び出し側が進める
 export const MIGRATIONS: readonly ((old: Record<string, unknown>) => Record<string, unknown>)[] = [
   (old) => ({ ...old, weeks: [] }), // v1→v2: 献立がない。空の履歴として引き継ぐ
   (old) => ({ ...old, rules: [] }), // v2→v3: ルールがない。空として引き継ぐ
+  (old) => ({ ...old, shopping: [] }), // v3→v4: 買い物メモがない。空として引き継ぐ
 ]
 
 // 知らない項目は持ち込まない。バックアップのファイルは外から来るので、検証した項目だけで組み直す
@@ -109,17 +125,21 @@ const pickRule = ({ kind, id, minPerWeek, condition, months }: Rule): Rule => ({
   months: months && { from: months.from, to: months.to },
 })
 
+const pickShoppingItem = ({ id, text, checked }: ShoppingItem): ShoppingItem => ({ id, text, checked })
+
 function validate(value: Record<string, unknown>, migrated: boolean, label: string): LoadResult {
   if (!Array.isArray(value.dishes) || !value.dishes.every(isDish)) {
     return { ok: false, error: `${label}の料理に壊れた項目があります` }
   }
   if (!isWeeks(value.weeks)) return { ok: false, error: `${label}の献立に壊れた項目があります` }
   if (!isRules(value.rules)) return { ok: false, error: `${label}のルールに壊れた項目があります` }
+  if (!isShopping(value.shopping)) return { ok: false, error: `${label}の買い物メモに壊れた項目があります` }
   const data: SavedData = {
     version: LATEST_VERSION,
     dishes: value.dishes.map(pickDish),
     weeks: value.weeks.map(pickWeek),
     rules: value.rules.map(pickRule),
+    shopping: value.shopping.map(pickShoppingItem),
   }
   return { ok: true, data, migrated }
 }

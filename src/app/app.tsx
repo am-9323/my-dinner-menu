@@ -42,7 +42,7 @@ function Shell({ initial }: { initial: SavedData }) {
       // 保存に失敗している間は、メモリ上の最新を保存済みの古い内容で上書きしない
       if (saveFailed) return
       const result = loadSavedData(() => data.dishes)
-      // 古い版のタブが書いた version 1・2 は、移すと献立やルールが空になる。メモリ上の内容を消さないよう、移して読めたものは取り込まない
+      // 古い版のタブが書いた version 1〜3 は、移すと献立・ルール・買い物メモが空になる。メモリ上の内容を消さないよう、移して読めたものは取り込まない
       if (result.ok && !result.migrated) setData(result.data)
     }
     const onStorage = (e: StorageEvent) => {
