@@ -13,7 +13,7 @@ export type ProposeInput = {
 
 export type ProposeResult = {
   days: DaySlot[]
-  unmet: string[] // 守れなかったルールの説明（優先順位の高い順）
+  unmet: string[] // 守れなかったルール（優先順位の高い順）。画面には出さず、テストで守る順を確かめるために使う
 }
 
 const DAYS = 7
@@ -167,13 +167,6 @@ function setup(input: Omit<ProposeInput, 'random'>): Setup {
 
 const unmetOf = (criteria: Criterion[], plan: Plan) =>
   criteria.flatMap((c) => (c.unmet && c.score(plan) > 0 ? [c.unmet(plan)] : []))
-
-/** 決まった7日で守れていないルールの説明（優先順位の高い順）。提案と同じ項目で数える */
-export function evaluate(input: Omit<ProposeInput, 'random' | 'fixed'> & { days: DaySlot[] }): string[] {
-  const { fixedPlan, criteria } = setup({ ...input, fixed: Object.fromEntries(input.days.map((d, i) => [i, d])) })
-  const plan = input.days.map((_, day) => fixedPlan.get(day) as number)
-  return unmetOf(criteria, plan)
-}
 
 /**
  * 登録した料理から7日分の主菜を選ぶ。

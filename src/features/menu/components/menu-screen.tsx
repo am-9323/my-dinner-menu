@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { DayList } from '@/features/menu/components/day-list'
 import { DayDrawer, type EditingDay } from '@/features/menu/components/day-drawer'
-import { proposeWeek, rerollDay, unmetRules } from '@/features/menu/utils/plan-week'
+import { proposeWeek, rerollDay } from '@/features/menu/utils/plan-week'
 import {
   addDays,
   dayLabel,
@@ -65,7 +65,6 @@ export function MenuScreen({ dishes, rules, weeks, onChange }: Props) {
   const context = { dishes, rules, weeks, weekStart }
   const proposeAll = () =>
     dispatch({ type: 'draft', weekStart, days: proposeWeek({ ...context, random }).days })
-  const unmet = plan?.status === 'draft' ? unmetRules({ ...context, days: plan.days }) : []
 
   return (
     <section>
@@ -113,11 +112,6 @@ export function MenuScreen({ dishes, rules, weeks, onChange }: Props) {
                 直す
               </Button>
             </div>
-          )}
-          {unmet.length > 0 && (
-            <p role="status" className="mt-4 text-sm text-muted-foreground">
-              守れなかったルール: {unmet.join('、')}
-            </p>
           )}
           <DayList
             plan={plan}

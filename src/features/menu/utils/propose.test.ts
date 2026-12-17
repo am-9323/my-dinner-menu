@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Dish, DishId, Genre, Protein } from '@/types/dish'
 import type { Rule } from '@/types/rule'
 import type { DaySlot } from '@/types/week'
-import { evaluate, propose, type ProposeInput } from './propose'
+import { propose, type ProposeInput } from './propose'
 
 function mulberry32(seed: number): () => number {
   let a = seed
@@ -317,38 +317,5 @@ describe('propose: 性能', () => {
     })
     const median = times.sort((a, b) => a - b)[2]
     expect(median).toBeLessThan(50)
-  })
-})
-
-describe('evaluate', () => {
-  const dishes = [dish('m1', 'meat'), dish('m2', 'meat'), dish('f1', 'fish'), dish('o1', 'other')]
-  const slot = (id: string): DaySlot => ({ kind: 'dish', dishId: id as DishId })
-  const week = (...xs: string[]) => xs.map(slot)
-  const base = { dishes, rules: [], weekStart: WEEK }
-
-  it('守れている7日は空', () => {
-    const days = [...week('m1', 'f1', 'm2', 'o1'), ...Array.from({ length: 3 }, (): DaySlot => ({ kind: 'eatOut' }))]
-    expect(evaluate({ ...base, days })).toEqual([])
-  })
-
-  it('重複・食材の連続・先週の再登場を、優先順位の順に挙げる', () => {
-    const days = week('m1', 'm1', 'f1', 'o1', 'f1', 'o1', 'f1')
-    expect(evaluate({ ...base, lastWeek: ['o1' as DishId], days })).toEqual([
-      '同じ料理が同じ週に2回以上ある',
-      '主な食材が2日続く日がある',
-      '先週の料理を避けられなかった',
-    ])
-  })
-
-  it('ルールを守れていなければ先頭に挙げる', () => {
-    const days = [...week('m1', 'f1', 'm2', 'o1'), ...Array.from({ length: 3 }, (): DaySlot => ({ kind: 'eatOut' }))]
-    const rules = [quota('nabe', { field: 'tag', value: '鍋' })]
-    expect(evaluate({ ...base, rules, days })).toEqual(['タグ「鍋」を週1回（0回）'])
-  })
-
-  it('提案が返す unmet と同じ結果になる', () => {
-    const input = { dishes: mixed(5), rules: [], weekStart: WEEK }
-    const r = run(input)
-    expect(evaluate({ ...input, days: r.days })).toEqual(r.unmet)
   })
 })
