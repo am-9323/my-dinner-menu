@@ -2,12 +2,14 @@ import type { Dish, DishId } from '@/types/dish'
 import type { Rule } from '@/types/rule'
 import type { DayIndex, DaySlot, WeekPlan } from '@/types/week'
 import { evaluate, propose, type ProposeResult } from './propose'
+import { addDays } from './week-dates'
 
-/** 対象の週より前で、いちばん新しく確定した週の料理 */
+/** 対象の週が始まる前に終わった週のうち、いちばん新しく確定した週の料理。
+ * 終わりで比べるのは、月曜始まりだったころの週が土曜始まりの週と重なっても、重なる週を「先週」にしないため */
 export function lastWeekDishes(weeks: WeekPlan[], weekStart: string): DishId[] {
   let last: WeekPlan | undefined
   for (const w of weeks) {
-    if (w.status === 'confirmed' && w.weekStart < weekStart && (!last || w.weekStart > last.weekStart)) last = w
+    if (w.status === 'confirmed' && addDays(w.weekStart, 6) < weekStart && (!last || w.weekStart > last.weekStart)) last = w
   }
   return (last?.days ?? []).flatMap((d) => (d.kind === 'dish' ? [d.dishId] : []))
 }

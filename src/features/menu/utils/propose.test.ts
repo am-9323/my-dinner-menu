@@ -18,7 +18,7 @@ function dish(id: string, protein: Protein, extra: { genre?: Genre; tags?: strin
   return { id: id as DishId, name: id, protein, genre: extra.genre, tags: extra.tags ?? [] }
 }
 
-const WEEK = '2026-06-08' // 木曜が6月
+const WEEK = '2026-06-08' // 4日目も6月
 
 function run(overrides: Partial<ProposeInput> & Pick<ProposeInput, 'dishes'>, seed = 1) {
   return propose({ rules: [], weekStart: WEEK, random: mulberry32(seed), ...overrides })
@@ -78,16 +78,16 @@ describe('propose: 週の回数ルール', () => {
     expect(forced.every((r) => r.unmet.length === 0)).toBe(true)
   })
 
-  it('月の境目は木曜日の月で決まる', () => {
+  it('月の境目は週の4日目の月で決まる', () => {
     const feb = quota('nabe', { field: 'tag', value: '鍋' }, { from: 2, to: 2 })
     const unmetOf = (rule: Rule, weekStart: string) => run({ dishes: varied, rules: [rule], weekStart }).unmet
-    // 月曜 2/22 の木曜は 2/25（2月）、月曜 3/1 の木曜は 3/4（3月）
+    // 2/22 始まりの4日目は 2/25（2月）、3/1 始まりは 3/4（3月）
     expect(unmetOf(feb, '2027-02-22')).toEqual(['タグ「鍋」を週1回（0回）'])
     expect(unmetOf(feb, '2027-03-01')).toEqual([])
-    // 月曜 1/26 は 2月に3日かかるが木曜 1/29 は1月
+    // 1/26 始まりは 2月に3日かかるが4日目 1/29 は1月
     expect(unmetOf(feb, '2026-01-26')).toEqual([])
     const mar = quota('nabe', { field: 'tag', value: '鍋' }, { from: 3, to: 3 })
-    // 月曜 2/23 は木曜 2/26（2月）、月曜 3/30 は木曜 4/2（4月）
+    // 2/23 始まりは4日目 2/26（2月）、3/30 始まりは4日目 4/2（4月）
     expect(unmetOf(mar, '2026-02-23')).toEqual([])
     expect(unmetOf(mar, '2026-03-30')).toEqual([])
     expect(unmetOf(mar, '2026-03-02')).toHaveLength(1)

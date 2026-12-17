@@ -5,7 +5,7 @@ import { describeCondition, isRuleActive, matchesCondition, type Rule } from '@/
 export type ProposeInput = {
   dishes: Dish[]
   rules: Rule[]
-  weekStart: string // 月曜の日付 YYYY-MM-DD
+  weekStart: string // 週の初日（土曜）の日付 YYYY-MM-DD
   lastWeek?: DishId[] // 先週確定した料理
   fixed?: Partial<Record<DayIndex, DaySlot>> // 手動指定・外食で固定した日
   random: () => number // [0, 1) を返す。テストで結果を固定するため注入する
@@ -37,7 +37,7 @@ type Criterion = {
   unmet?: (plan: Plan) => string // ない項目は破っても unmet に出さない
 }
 
-/** 週の属する月は木曜日の月（ISO 8601 と同じ）。月をまたぐ週は日数の多い側になる */
+/** 週の属する月は真ん中の4日目の月。月をまたぐ週は日数の多い側になる */
 function monthOfWeek(weekStart: string): number {
   const [y, m, d] = weekStart.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + 3)).getUTCMonth() + 1

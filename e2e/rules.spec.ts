@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 // アプリは配信パス(vite の base)ごとに保存キーを分ける
 const STORAGE_KEY = 'my-dinner-menu:/my-dinner-menu/'
 
-const WINTER = '2026-12-16T10:00:00' // 水曜。対象の週は 12/21〜
-const SUMMER = '2026-06-17T10:00:00' // 水曜。対象の週は 6/22〜
+const WINTER = '2026-12-16T10:00:00' // 水曜。来週は 12/19（土）〜
+const SUMMER = '2026-06-17T10:00:00' // 水曜。来週は 6/20（土）〜
 const PROTEINS = ['meat', 'fish', 'other']
 const NABE = '寄せ鍋'
 
@@ -56,11 +56,11 @@ test('冬の週に「鍋を毎週1回・11〜2月」のルールを足すと、�
   await expect(page.getByText('タグ「鍋」を毎週1回（11〜2月）', { exact: true })).toBeVisible()
 })
 
-test('夏の週（6/22〜）の提案では、冬のルールは対象外で、守れなかったとも出ない', async ({ page }) => {
+test('夏の週（6/20〜）の提案では、冬のルールは対象外で、守れなかったとも出ない', async ({ page }) => {
   await open(page, SUMMER)
   await addNabeRule(page)
   await proposeNextWeek(page)
-  await expect(page.getByText('6/22（月）〜6/28（日）')).toBeVisible()
+  await expect(page.getByText('6/20（土）〜6/26（金）')).toBeVisible()
   await expect(page.getByText('守れなかったルール')).toHaveCount(0)
 })
 

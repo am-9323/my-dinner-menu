@@ -14,7 +14,7 @@ const days = Array.from({ length: 7 }, (_, i) => ({ kind: 'dish', dishId: `d${i}
 const seed = {
   version: 4,
   dishes,
-  weeks: [{ status: 'confirmed', weekStart: '2026-12-14', days, confirmedAt: '2026-12-13T10:00:00.000Z' }],
+  weeks: [{ status: 'confirmed', weekStart: '2026-12-12', days, confirmedAt: '2026-12-11T10:00:00.000Z' }],
   rules: [{ kind: 'weeklyQuota', id: 'r1', minPerWeek: 1, condition: { field: 'tag', value: '鍋' } }],
   shopping: [
     { id: 's1', text: 'バックアップ用の牛乳', checked: false },
