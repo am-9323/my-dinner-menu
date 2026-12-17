@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { TagBadge } from '@/components/tag-badge'
 import { Button } from '@/components/ui/button'
 import {
   Drawer,
@@ -152,9 +152,7 @@ function DishForm({
           {tagList.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {tagList.map((t) => (
-                <Badge key={t} variant="secondary">
-                  {t}
-                </Badge>
+                <TagBadge key={t} tag={t} />
               ))}
             </div>
           )}

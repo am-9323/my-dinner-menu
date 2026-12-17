@@ -15,6 +15,7 @@ import { GENRES, GENRE_LABELS, PROTEINS, PROTEIN_LABELS, type Genre, type Protei
 import { COUNT_RANGE, MONTH_RANGE, type Rule, type RuleCondition, rangeValues } from '@/types/rule'
 import { newId } from '@/lib/id'
 import { parseTags } from '@/lib/tags'
+import { tagColorClass } from '@/lib/tag-color'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -164,7 +165,7 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
                       aria-pressed={tags.length === 1 && tags[0] === t}
                       className={cn(
                         'h-11 rounded-full border px-4 text-sm',
-                        tags.length === 1 && tags[0] === t ? 'border-primary bg-primary text-primary-foreground' : 'bg-secondary',
+                        tags.length === 1 && tags[0] === t ? 'border-primary bg-primary text-primary-foreground' : `border-transparent ${tagColorClass(t)}`,
                       )}
                       onClick={() => setTag(t)}
                     >

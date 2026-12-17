@@ -49,6 +49,7 @@
 :root {
   /* テーマ「トマト」: 温かい赤（白文字とのコントラスト 5:1 前後）と、ほんのり暖色の背景 */
   --radius: 0.625rem;
+  /* 16進の #fdf9f6。変えるときは vite.config.ts の THEME_COLOR も合わせる */
   --background: oklch(0.985 0.006 70);
   --foreground: oklch(0.2 0.02 40);
   --card: oklch(1 0 0);
@@ -63,7 +64,8 @@
   --muted-foreground: oklch(0.5 0.03 50);
   --accent: oklch(0.95 0.03 45);
   --accent-foreground: oklch(0.3 0.05 40);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* テーマの赤と見分けられるよう、削除・エラーは暗めで青みのある赤にする */
+  --destructive: oklch(0.5 0.19 15);
   --border: oklch(0.9 0.02 60);
   --input: oklch(0.9 0.02 60);
   --ring: oklch(0.56 0.19 33);

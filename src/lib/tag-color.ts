@@ -1,5 +1,5 @@
 // 自由タグの色。タグ名から決まるので、同じタグはどの画面でも、いつ開いても同じ色になる。
-// 色相を均等に分けた淡い背景＋濃い文字。主な食材のバッジ（塗りつぶし）と見分けられるよう淡色にする
+// 主な食材のバッジ（テーマ色の塗りつぶし）と見分けられるよう、淡い背景＋濃い文字にする
 const TAG_COLORS = [
   'bg-red-100 text-red-800',
   'bg-orange-100 text-orange-800',
@@ -11,8 +11,13 @@ const TAG_COLORS = [
   'bg-pink-100 text-pink-800',
 ] as const
 
+// FNV-1a に最後のかき混ぜを足したもの。初期値 42 は、見本の料理のタグが全部違う色になり、
+// よくあるタグも8色に偏りなく散るものを選んだ（sample-dishes.test.ts で確かめる）
 export function tagColorClass(tag: string): string {
-  let hash = 0
-  for (const ch of tag) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0
-  return TAG_COLORS[hash % TAG_COLORS.length]
+  let h = 42
+  for (const ch of tag) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619)
+  h ^= h >>> 16
+  h = Math.imul(h, 0x45d9f3b)
+  h ^= h >>> 16
+  return TAG_COLORS[(h >>> 0) % TAG_COLORS.length]
 }

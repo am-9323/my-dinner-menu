@@ -10,8 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { TagBadge } from '@/components/tag-badge'
 import { Badge } from '@/components/ui/badge'
-import { tagColorClass } from '@/lib/tag-color'
 import { Button } from '@/components/ui/button'
 import { DishFormDrawer } from '@/features/dishes/components/dish-form'
 import { type DishAction, dishesReducer } from '@/features/dishes/utils/dishes-reducer'
@@ -59,9 +59,7 @@ export function DishesScreen({ dishes, onChange }: Props) {
                   <Badge>{PROTEIN_LABELS[dish.protein]}</Badge>
                   {dish.genre && <Badge variant="outline">{GENRE_LABELS[dish.genre]}</Badge>}
                   {dish.tags.map((t) => (
-                    <Badge key={t} variant="secondary" className={tagColorClass(t)}>
-                      {t}
-                    </Badge>
+                    <TagBadge key={t} tag={t} />
                   ))}
                 </span>
               </button>
