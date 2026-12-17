@@ -34,7 +34,7 @@ type Item = { id: DishId; dish?: Dish; inLastWeek: boolean }
 // 提案の良さを測る1項目。小さいほど良い。criteria の並びがそのまま優先順位
 type Criterion = {
   score: (plan: Plan) => number
-  unmet?: (score: number) => string // ない項目は破っても unmet に出さない
+  unmet?: (plan: Plan) => string // ない項目は破っても unmet に出さない
 }
 
 /** 週の属する月は木曜日の月（ISO 8601 と同じ）。月をまたぐ週は日数の多い側になる */
@@ -64,14 +64,14 @@ function ruleCriterion(rule: Rule, items: Item[]): Criterion {
   switch (rule.kind) {
     case 'weeklyQuota': {
       const matching = items.map((it) => it.dish !== undefined && matchesCondition(it.dish, rule.condition))
+      const count = (plan: Plan) => {
+        let n = 0
+        for (const p of plan) if (p !== EAT_OUT && matching[p]) n++
+        return n
+      }
       return {
-        score: (plan) => {
-          let n = 0
-          for (const p of plan) if (p !== EAT_OUT && matching[p]) n++
-          return Math.max(0, rule.minPerWeek - n)
-        },
-        unmet: (shortfall) =>
-          `${describeCondition(rule.condition)}を週${rule.minPerWeek}回以上（${rule.minPerWeek - shortfall}回）`,
+        score: (plan) => Math.abs(count(plan) - rule.minPerWeek),
+        unmet: (plan) => `${describeCondition(rule.condition)}を週${rule.minPerWeek}回（${count(plan)}回）`,
       }
     }
   }
@@ -165,14 +165,14 @@ function setup(input: Omit<ProposeInput, 'random'>): Setup {
   return { items, fixedPlan, criteria }
 }
 
-const unmetOf = (criteria: Criterion[], cost: number[]) =>
-  criteria.flatMap((c, i) => (c.unmet && cost[i] > 0 ? [c.unmet(cost[i])] : []))
+const unmetOf = (criteria: Criterion[], plan: Plan, cost: number[]) =>
+  criteria.flatMap((c, i) => (c.unmet && cost[i] > 0 ? [c.unmet(plan)] : []))
 
 /** 決まった7日で守れていないルールの説明（優先順位の高い順）。提案と同じ項目で数える */
 export function evaluate(input: Omit<ProposeInput, 'random' | 'fixed'> & { days: DaySlot[] }): string[] {
   const { fixedPlan, criteria } = setup({ ...input, fixed: Object.fromEntries(input.days.map((d, i) => [i, d])) })
   const plan = input.days.map((_, day) => fixedPlan.get(day) as number)
-  return unmetOf(criteria, criteria.map((c) => c.score(plan)))
+  return unmetOf(criteria, plan, criteria.map((c) => c.score(plan)))
 }
 
 /**
@@ -250,7 +250,7 @@ export function propose(input: ProposeInput): ProposeResult {
     }
   }
 
-  const unmet = unmetOf(criteria, bestCost)
+  const unmet = unmetOf(criteria, best, bestCost)
   const days = best.map((p): DaySlot => (p === EAT_OUT ? { kind: 'eatOut' } : { kind: 'dish', dishId: items[p].id }))
   return { days, unmet }
 }

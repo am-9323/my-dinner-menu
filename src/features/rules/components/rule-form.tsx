@@ -94,7 +94,7 @@ function RuleForm({ tagOptions, onClose, onSave }: Omit<Props, 'open'>) {
       </DrawerHeader>
       <div data-vaul-no-drag className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="rule-count">毎週の回数（以上）</Label>
+          <Label htmlFor="rule-count">毎週の回数</Label>
           <select
             id="rule-count"
             className={selectClass}

@@ -31,10 +31,10 @@ describe('rule', () => {
   })
 
   it('ルールを1行で説明する', () => {
-    expect(describeRule({ ...base, condition: { field: 'protein', value: 'fish' } })).toBe('魚を毎週1回以上')
-    expect(describeRule({ ...base, months: { from: 11, to: 2 } })).toBe('タグ「鍋」を毎週1回以上（11〜2月）')
+    expect(describeRule({ ...base, condition: { field: 'protein', value: 'fish' } })).toBe('魚を毎週1回')
+    expect(describeRule({ ...base, months: { from: 11, to: 2 } })).toBe('タグ「鍋」を毎週1回（11〜2月）')
     expect(describeRule({ ...base, minPerWeek: 3, condition: { field: 'genre', value: 'western' } })).toBe(
-      '「洋」のジャンルを毎週3回以上',
+      '「洋」のジャンルを毎週3回',
     )
   })
 })

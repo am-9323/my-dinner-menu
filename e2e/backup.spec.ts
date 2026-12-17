@@ -21,7 +21,7 @@ const seed = {
     { id: 's2', text: 'バックアップ用の卵', checked: true },
   ],
 }
-const RULE_TEXT = 'タグ「鍋」を毎週1回以上'
+const RULE_TEXT = 'タグ「鍋」を毎週1回'
 
 async function open(page: Page) {
   await page.clock.setFixedTime(NOW)

@@ -18,7 +18,9 @@ export const rangeValues = ({ min, max }: Range): number[] => Array.from({ lengt
 export type Rule = {
   kind: 'weeklyQuota'
   id: string
-  minPerWeek: number // 毎週◯回以上
+  // 毎週ちょうど◯回。多すぎても少なすぎても破ったと数える（魚ルールで魚ばかりにならないように）。
+  // 保存データの互換のため名前は初版の minPerWeek のまま
+  minPerWeek: number
   condition: RuleCondition // 例: protein=fish、tag=鍋
   months?: { from: number; to: number } // 期間（1〜12）。11〜2 のように年をまたいでよい。なければ通年
 }
@@ -52,8 +54,8 @@ export function isRuleActive(rule: Rule, month: number): boolean {
   return from <= to ? month >= from && month <= to : month >= from || month <= to
 }
 
-/** 一覧に出す1行。例:「魚を毎週1回以上」「タグ「鍋」を毎週1回以上（11〜2月）」 */
+/** 一覧に出す1行。例:「魚を毎週1回」「タグ「鍋」を毎週1回（11〜2月）」 */
 export function describeRule(rule: Rule): string {
   const period = rule.months ? `（${rule.months.from}〜${rule.months.to}月）` : ''
-  return `${describeCondition(rule.condition)}を毎週${rule.minPerWeek}回以上${period}`
+  return `${describeCondition(rule.condition)}を毎週${rule.minPerWeek}回${period}`
 }
